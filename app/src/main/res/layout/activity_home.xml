@@ -178,7 +178,7 @@
                     android:layout_height="wrap_content"
                     android:lineSpacingExtra="2dp"
                     android:paddingEnd="18dp"
-                    android:text="بتوقيت جدة\n📱 تحكم الجوال: http://192.168.0.13:8765"
+                    android:text="بتوقيت جدة"
                     android:textColor="#CBD5E1"
                     android:textSize="13sp" />
             </LinearLayout>
