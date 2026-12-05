@@ -140,23 +140,46 @@ public class AiHelper {
         }
     }
 
+    private static String arTeamName(String eng) {
+        if (eng == null) return "";
+        String low = eng.toLowerCase(java.util.Locale.US);
+        if (low.contains("ittihad")) return "الاتحاد";
+        if (low.contains("hilal")) return "الهلال";
+        if (low.contains("nassr")) return "النصر";
+        if (low.contains("ahli")) return "الأهلي";
+        if (low.contains("shabab")) return "الشباب";
+        if (low.contains("khaleej")) return "الخليج";
+        if (low.contains("riyadh")) return "الرياض";
+        if (low.contains("ettifaq")) return "الاتفاق";
+        if (low.contains("qadsiah") || low.contains("qadisiya")) return "القادسية";
+        if (low.contains("taawoun") || low.contains("taawon")) return "التعاون";
+        if (low.contains("fateh")) return "الفتح";
+        if (low.contains("neom")) return "نيوم";
+        if (low.contains("abha")) return "أبها";
+        if (low.contains("fayha")) return "الفيحاء";
+        if (low.contains("damac")) return "ضمك";
+        if (low.contains("okhdood")) return "الأخدود";
+        if (low.contains("kholood")) return "الخلود";
+        if (low.contains("orobah")) return "العروبة";
+        if (low.contains("raed")) return "الرائد";
+        if (low.contains("wehda")) return "الوحدة";
+        return eng;
+    }
+
     public static ClubMatchInfo fetchClubMatchInfo(Context ctx, String clubTitle) {
         try {
-            String teamKeyword = "Al-Ittihad";
+            String teamKeyword = "ittihad";
             String c = clubTitle == null ? "" : clubTitle;
-            if (c.contains("الهلال")) teamKeyword = "Al-Hilal";
-            else if (c.contains("النصر")) teamKeyword = "Al-Nassr";
-            else if (c.contains("الأهلي") || c.contains("الاهلي")) teamKeyword = "Al-Ahli";
-            else if (c.contains("الشباب")) teamKeyword = "Al-Shabab";
+            if (c.contains("الهلال")) teamKeyword = "hilal";
+            else if (c.contains("النصر")) teamKeyword = "nassr";
+            else if (c.contains("الأهلي") || c.contains("الاهلي")) teamKeyword = "ahli";
+            else if (c.contains("الشباب")) teamKeyword = "shabab";
+            else if (c.contains("الاتفاق")) teamKeyword = "ettifaq";
+            else if (c.contains("القادسية")) teamKeyword = "qadsiah";
+            else if (c.contains("التعاون")) teamKeyword = "taawoun";
 
             String teamId = findEspnTeamId(teamKeyword);
             if (teamId.isEmpty()) return new ClubMatchInfo("", false);
-
-            String json = httpGet("https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams/" + teamId + "/schedule");
-            if (json.isEmpty()) return new ClubMatchInfo("", false);
-            JSONObject root = new JSONObject(json);
-            JSONArray events = root.optJSONArray("events");
-            if (events == null || events.length() == 0) return new ClubMatchInfo("", false);
 
             String lastResult = "";
             String nextMatch = "";
@@ -165,6 +188,17 @@ public class AiHelper {
             iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
             java.text.SimpleDateFormat outFmt = new java.text.SimpleDateFormat("EEE dd/MM • hh:mm a", new java.util.Locale("ar"));
             outFmt.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Riyadh"));
+
+            String[] endpoints = {
+                    "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams/" + teamId + "/schedule",
+                    "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams/" + teamId + "/schedule?fixture=true"
+            };
+            for (String ep : endpoints) {
+                String json = httpGet(ep);
+                if (json.isEmpty()) continue;
+                JSONObject root = new JSONObject(json);
+                JSONArray events = root.optJSONArray("events");
+                if (events == null || events.length() == 0) continue;
 
             for (int i = 0; i < events.length(); i++) {
                 JSONObject ev = events.getJSONObject(i);
@@ -178,15 +212,15 @@ public class AiHelper {
 
                 JSONObject c0 = competitors.getJSONObject(0);
                 JSONObject c1 = competitors.getJSONObject(1);
-                String n0 = c0.getJSONObject("team").optString("shortDisplayName", "");
-                String n1 = c1.getJSONObject("team").optString("shortDisplayName", "");
+                String n0 = arTeamName(c0.getJSONObject("team").optString("shortDisplayName", ""));
+                String n1 = arTeamName(c1.getJSONObject("team").optString("shortDisplayName", ""));
 
                 if ("in".equals(state)) {
                     isLive = true;
                     String s0 = c0.optJSONObject("score") != null ? c0.getJSONObject("score").optString("displayValue", "0") : "0";
                     String s1 = c1.optJSONObject("score") != null ? c1.getJSONObject("score").optString("displayValue", "0") : "0";
                     nextMatch = "🔴 مباشر الآن: " + n0 + " " + s0 + " - " + s1 + " " + n1;
-                } else if ("post".equals(state)) {
+                } else if ("post".equals(state) && lastResult.isEmpty()) {
                     String s0 = c0.optJSONObject("score") != null ? c0.getJSONObject("score").optString("displayValue", "0") : "0";
                     String s1 = c1.optJSONObject("score") != null ? c1.getJSONObject("score").optString("displayValue", "0") : "0";
                     lastResult = "آخر نتيجة: " + n0 + " " + s0 + " - " + s1 + " " + n1;
@@ -197,8 +231,9 @@ public class AiHelper {
                         java.util.Date d = iso.parse(dateStr);
                         if (d != null) when = outFmt.format(d);
                     } catch (Exception ignored) { }
-                    nextMatch = "المباراة القادمة: " + n0 + " × " + n1 + " (" + when + ")";
+                    nextMatch = "القادمة: " + n0 + " × " + n1 + " (" + when + ")";
                 }
+            }
             }
 
             StringBuilder out = new StringBuilder();
