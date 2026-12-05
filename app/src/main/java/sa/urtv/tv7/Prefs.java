@@ -186,7 +186,6 @@ public class Prefs {
     public static String detectLocalBaseUrl() {
         String ip = detectLocalIp();
         if (ip.isEmpty()) return "http://127.0.0.1:8765";
-        if (ip.startsWith("10.42.0.")) return "http://192.168.0.13:8765";
         return "http://" + ip + ":8765";
     }
 
