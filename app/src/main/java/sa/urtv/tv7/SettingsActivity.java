@@ -1,0 +1,1012 @@
+package sa.urtv.tv7;
+
+import android.app.ActivityManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import java.io.File;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+public class SettingsActivity extends AppCompatActivity {
+
+    private static final int TAB_APPEARANCE = 0;
+    private static final int TAB_CLOCK_LAYOUT = 1;
+    private static final int TAB_ADHAN = 2;
+    private static final int TAB_GAMES = 3;
+    private static final int TAB_MOBILE = 4;
+    private static final int TAB_SYSTEM = 5;
+
+    private static final String[] TABS = {
+            "🎨  المظهر والخلفيات",
+            "🕰️  الساعة والبطاقات",
+            "🕌  الأذان والصلاة",
+            "🎮  إعدادات الألعاب",
+            "📱  الجوال والسيرفر",
+            "⚡  النظام والأداء"
+    };
+
+    private LinearLayout rootBg;
+    private TextView tvHeaderSub;
+    private LinearLayout navColumn;
+    private LinearLayout optionsColumn;
+    private LinearLayout previewPanel;
+
+    private final List<Button> navButtons = new ArrayList<>();
+    private final List<LinearLayout> optionRows = new ArrayList<>();
+    private int currentTab = TAB_APPEARANCE;
+    private int previewWallStep = 0;
+    private int mobileQrTarget = 0;
+    private int lastSeenPrefVer = -1;
+
+    private ImageView ivMiniWall;
+    private View miniScrim;
+    private TextView tvMiniMarkets;
+    private TextView tvMiniClock;
+    private LinearLayout miniHadithCard;
+    private LinearLayout miniPrayerCard;
+    private TextView tvMiniPrayerTxt;
+    private TextView tvMiniClubTxt;
+    private LinearLayout miniDockRow;
+    private TextView tvMiniCaption;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable liveTick = new Runnable() {
+        @Override
+        public void run() {
+            int ver = Prefs.getVersion(SettingsActivity.this);
+            if (ver != lastSeenPrefVer) {
+                lastSeenPrefVer = ver;
+                refreshBackground();
+                renderOptions(false);
+                renderPreview();
+            } else if (currentTab == TAB_APPEARANCE || currentTab == TAB_CLOCK_LAYOUT) {
+                updateMiniPreviewValues();
+            }
+            handler.postDelayed(this, 1000L);
+        }
+    };
+
+    private final int[] wallIntervals = {10, 15, 20, 30, 60, 120};
+    private final int[] adhanVolumes = {50, 75, 90, 100};
+    private final int[] gamePlayerLimits = {2, 4, 6, 8, 12, 0};
+    private final int[] gameRoundLimits = {3, 5, 8, 10, 15};
+    private final int[] gameTimeLimits = {15, 20, 30, 45};
+    private final int[] gameStayLimits = {5, 3, 8, 0};
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        lastSeenPrefVer = Prefs.getVersion(this);
+
+        rootBg = new LinearLayout(this);
+        rootBg.setOrientation(LinearLayout.VERTICAL);
+        rootBg.setPadding(28, 18, 28, 18);
+        refreshBackground();
+
+        // Header Bar
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(8, 0, 8, 12);
+
+        LinearLayout hTitles = new LinearLayout(this);
+        hTitles.setOrientation(LinearLayout.VERTICAL);
+
+        TextView hTitle = new TextView(this);
+        hTitle.setText("⚙️  مركز التحكم وإعدادات تلفزيونك");
+        hTitle.setTextColor(0xFFFBBF24);
+        hTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        hTitle.setTextSize(24);
+        hTitles.addView(hTitle);
+
+        tvHeaderSub = new TextView(this);
+        tvHeaderSub.setTextColor(0xFFCBD5E1);
+        tvHeaderSub.setTextSize(13);
+        hTitles.addView(tvHeaderSub);
+        header.addView(hTitles, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button btnClose = makeActionPill("↩️  حفظ والعودة للرئيسية", 0xFF1E293B, this::finish);
+        header.addView(btnClose);
+        rootBg.addView(header);
+
+        // 3-Pane Body: Navigation Rail | Options Scroll List | Live Preview Panel
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+
+        // 1) Navigation Rail
+        navColumn = new LinearLayout(this);
+        navColumn.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable nbg = new GradientDrawable();
+        nbg.setColor(0xBB070E1B);
+        nbg.setStroke(1, 0x33FFFFFF);
+        nbg.setCornerRadius(22f);
+        navColumn.setBackground(nbg);
+        navColumn.setPadding(10, 12, 10, 12);
+
+        for (int i = 0; i < TABS.length; i++) {
+            final int tabIdx = i;
+            Button nb = new Button(this);
+            nb.setText(TABS[i]);
+            nb.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            nb.setTextSize(15);
+            nb.setTypeface(Typeface.DEFAULT_BOLD);
+            nb.setFocusable(true);
+            nb.setPadding(16, 13, 16, 13);
+            nb.setOnClickListener(v -> selectTab(tabIdx, true));
+            nb.setOnFocusChangeListener((v, hasFocus) -> {
+                if (hasFocus && currentTab != tabIdx) {
+                    selectTab(tabIdx, false);
+                }
+            });
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            nlp.bottomMargin = 8;
+            navColumn.addView(nb, nlp);
+            navButtons.add(nb);
+        }
+        body.addView(navColumn, new LinearLayout.LayoutParams(235, LinearLayout.LayoutParams.MATCH_PARENT));
+
+        // 2) Options List
+        ScrollView optScroll = new ScrollView(this);
+        optScroll.setVerticalScrollBarEnabled(false);
+        optionsColumn = new LinearLayout(this);
+        optionsColumn.setOrientation(LinearLayout.VERTICAL);
+        optionsColumn.setPadding(12, 2, 12, 12);
+        optScroll.addView(optionsColumn);
+        LinearLayout.LayoutParams oslp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.15f);
+        oslp.setMarginStart(14);
+        oslp.setMarginEnd(14);
+        body.addView(optScroll, oslp);
+
+        // 3) Live Preview Panel
+        previewPanel = new LinearLayout(this);
+        previewPanel.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable pbg = new GradientDrawable();
+        pbg.setColor(0xCC091322);
+        pbg.setStroke(2, 0x44FBBF24);
+        pbg.setCornerRadius(22f);
+        previewPanel.setBackground(pbg);
+        previewPanel.setPadding(16, 14, 16, 14);
+        body.addView(previewPanel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
+
+        rootBg.addView(body, blp);
+        setContentView(rootBg);
+
+        selectTab(TAB_APPEARANCE, false);
+        if (!navButtons.isEmpty()) navButtons.get(0).requestFocus();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handler.removeCallbacks(liveTick);
+        handler.post(liveTick);
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(liveTick);
+        super.onPause();
+    }
+
+    private void refreshBackground() {
+        UiTheme.Palette p = UiTheme.palette(this);
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{p.panelTop, p.panelBot, 0xFF040811});
+        rootBg.setBackground(bg);
+        if (tvHeaderSub != null) {
+            tvHeaderSub.setText("تنقل بين القوائم وشاهد المعاينة الحية فوراً   •   التحكم من الجوال: " + Prefs.effectiveBaseUrl(this));
+        }
+    }
+
+    private void selectTab(int idx, boolean focusFirstOption) {
+        currentTab = idx;
+        refreshNavStyles();
+        renderOptions(focusFirstOption);
+        renderPreview();
+    }
+
+    private void refreshNavStyles() {
+        UiTheme.Palette p = UiTheme.palette(this);
+        for (int i = 0; i < navButtons.size(); i++) {
+            Button b = navButtons.get(i);
+            boolean active = (i == currentTab);
+            StateListDrawable sld = new StateListDrawable();
+            GradientDrawable focused = new GradientDrawable();
+            focused.setColor(active ? p.bgFill : 0xFF17253D);
+            focused.setStroke(3, 0xFFFBBF24);
+            focused.setCornerRadius(16f);
+
+            GradientDrawable normal = new GradientDrawable();
+            normal.setColor(active ? (p.bgFill & 0x00FFFFFF | 0xDF000000) : 0x331E293B);
+            normal.setStroke(active ? 2 : 1, active ? p.accent : 0x22FFFFFF);
+            normal.setCornerRadius(16f);
+
+            sld.addState(new int[]{android.R.attr.state_focused}, focused);
+            sld.addState(new int[]{}, normal);
+            b.setBackground(sld);
+            b.setTextColor(active ? 0xFFFBBF24 : 0xFFE2E8F0);
+        }
+    }
+
+    private void renderOptions(boolean focusFirst) {
+        int prevFocusIdx = -1;
+        for (int i = 0; i < optionRows.size(); i++) {
+            if (optionRows.get(i).hasFocus()) {
+                prevFocusIdx = i;
+                break;
+            }
+        }
+        optionsColumn.removeAllViews();
+        optionRows.clear();
+
+        if (currentTab == TAB_APPEARANCE) {
+            addSectionLabel("🎨 المظهر العام والخلفيات");
+            addOption("🎨 لون وثيم الواجهة", UiTheme.THEME_NAMES[Prefs.getThemeColor(this) % UiTheme.THEME_NAMES.length], () -> {
+                Prefs.setThemeColor(this, (Prefs.getThemeColor(this) + 1) % UiTheme.THEME_NAMES.length);
+                onSettingChanged();
+            });
+            addOption("💠 شكل البطاقات والتطبيقات", UiTheme.SHAPE_NAMES[Prefs.getCardShape(this) % UiTheme.SHAPE_NAMES.length], () -> {
+                Prefs.setCardShape(this, (Prefs.getCardShape(this) + 1) % UiTheme.SHAPE_NAMES.length);
+                onSettingChanged();
+            });
+            addOption("🖼️ مصدر الخلفيات", UiTheme.WALL_SOURCE_NAMES[Prefs.getWallSource(this) % UiTheme.WALL_SOURCE_NAMES.length], () -> {
+                Prefs.setWallSource(this, (Prefs.getWallSource(this) + 1) % UiTheme.WALL_SOURCE_NAMES.length);
+                onSettingChanged();
+            });
+            addOption("✨ حركة انتقال الصور", UiTheme.TRANS_NAMES[Prefs.getTransition(this) % UiTheme.TRANS_NAMES.length], () -> {
+                Prefs.setTransition(this, (Prefs.getTransition(this) + 1) % UiTheme.TRANS_NAMES.length);
+                animateMiniWallpaper();
+                onSettingChanged();
+            });
+            int curInt = Prefs.getWallIntervalSec(this);
+            addOption("⏱️ سرعة تبديل الخلفية", curInt + " ثانية", () -> {
+                int nxt = wallIntervals[0];
+                for (int i = 0; i < wallIntervals.length; i++) {
+                    if (wallIntervals[i] == curInt) nxt = wallIntervals[(i + 1) % wallIntervals.length];
+                }
+                Prefs.setWallIntervalSec(this, nxt);
+                onSettingChanged();
+            });
+            addOption("🌗 إعتام الخلفية (الوضوح)", UiTheme.DIMMER_NAMES[Prefs.getWallDimmer(this) % UiTheme.DIMMER_NAMES.length], () -> {
+                Prefs.setWallDimmer(this, (Prefs.getWallDimmer(this) + 1) % UiTheme.DIMMER_NAMES.length);
+                onSettingChanged();
+            });
+            addOption("▶️ معاينة حركة وتبديل الخلفية", "معاينة الحركة الآن", this::animateMiniWallpaper);
+
+        } else if (currentTab == TAB_CLOCK_LAYOUT) {
+            addSectionLabel("🕰️ الساعة وعناصر الشاشة الرئيسية");
+            addOption("🕒 نظام الوقت", Prefs.is24h(this) ? "24 ساعة (14:30)" : "12 ساعة (02:30 م)", () -> {
+                Prefs.set24h(this, !Prefs.is24h(this));
+                onSettingChanged();
+            });
+            addOption("⏱️ إظهار الثواني في الساعة", Prefs.isShowSeconds(this) ? "مفعّل ✅" : "مخفي ❌", () -> {
+                Prefs.setShowSeconds(this, !Prefs.isShowSeconds(this));
+                onSettingChanged();
+            });
+            addOption("🔠 حجم الساعة", UiTheme.CLOCK_SIZE_NAMES[Prefs.getClockSize(this) % UiTheme.CLOCK_SIZE_NAMES.length], () -> {
+                Prefs.setClockSize(this, (Prefs.getClockSize(this) + 1) % UiTheme.CLOCK_SIZE_NAMES.length);
+                onSettingChanged();
+            });
+            addOption("📿 بطاقة الحديث وآية اليوم", Prefs.showHadith(this) ? "ظاهرة ✅" : "مخفية ❌", () -> {
+                Prefs.setShowHadith(this, !Prefs.showHadith(this));
+                onSettingChanged();
+            });
+            addOption("💰 الطقس والعملات والذهب", Prefs.showMarkets(this) ? "ظاهر ✅" : "مخفي ❌", () -> {
+                Prefs.setShowMarkets(this, !Prefs.showMarkets(this));
+                onSettingChanged();
+            });
+            addOption("⚽ بطاقة النادي المفضل", Prefs.showClub(this) ? "ظاهرة ✅" : "مخفية ❌", () -> {
+                Prefs.setShowClub(this, !Prefs.showClub(this));
+                onSettingChanged();
+            });
+            addOption("🏆 اختيار النادي", Prefs.getClubTitle(this), () -> {
+                String cur = Prefs.getClubTitle(this);
+                int idx = 0;
+                for (int i = 0; i < UiTheme.CLUB_PRESETS.length; i++) {
+                    if (UiTheme.CLUB_PRESETS[i].equals(cur)) {
+                        idx = (i + 1) % UiTheme.CLUB_PRESETS.length;
+                        break;
+                    }
+                }
+                Prefs.setClubTitle(this, UiTheme.CLUB_PRESETS[idx]);
+                onSettingChanged();
+            });
+            addOption("🌐 شريط رابط الجوال بالرئيسية", Prefs.showPhoneHint(this) ? "ظاهر ✅" : "مخفي ❌", () -> {
+                Prefs.setShowPhoneHint(this, !Prefs.showPhoneHint(this));
+                onSettingChanged();
+            });
+
+        } else if (currentTab == TAB_ADHAN) {
+            addSectionLabel("🕌 الأذان والمؤذن والتنبيهات");
+            addOption("🕌 الأذان التلقائي في وقته", Prefs.isAdhanSound(this) ? "شغال ✅" : "مقفول ❌", () -> {
+                Prefs.setAdhanSound(this, !Prefs.isAdhanSound(this));
+                AdhanScheduler.scheduleAll(this);
+                onSettingChanged();
+            });
+            addOption("🎙️ اختيار صوت المؤذن", UiTheme.VOICE_NAMES[Prefs.getAdhanVoice(this) % UiTheme.VOICE_NAMES.length], () -> {
+                Prefs.setAdhanVoice(this, (Prefs.getAdhanVoice(this) + 1) % UiTheme.VOICE_NAMES.length);
+                onSettingChanged();
+            });
+            addOption(AdhanPlayer.isPlaying() ? "⏹️ إيقاف صوت الأذان الآن" : "▶️ تجربة صوت الأذان المختار",
+                    AdhanPlayer.isPlaying() ? "يشتغل الآن — إيقاف" : "تشغيل المعاينة الآن", () -> {
+                if (AdhanPlayer.isPlaying()) {
+                    AdhanPlayer.stop();
+                    Toast.makeText(this, "⏹ تم إيقاف الصوت", Toast.LENGTH_SHORT).show();
+                } else {
+                    AdhanPlayer.playAdhan(this);
+                    Toast.makeText(this, "🕌 تجربة: " + UiTheme.VOICE_NAMES[Prefs.getAdhanVoice(this) % UiTheme.VOICE_NAMES.length], Toast.LENGTH_SHORT).show();
+                }
+                renderOptions(false);
+                renderPreview();
+            });
+            int curVol = Prefs.getAdhanVolume(this);
+            addOption("🔊 مستوى صوت الأذان", curVol + "%", () -> {
+                int nxt = adhanVolumes[0];
+                for (int i = 0; i < adhanVolumes.length; i++) {
+                    if (adhanVolumes[i] == curVol) nxt = adhanVolumes[(i + 1) % adhanVolumes.length];
+                }
+                Prefs.setAdhanVolume(this, nxt);
+                onSettingChanged();
+            });
+            addOption("🔔 تنبيه وقت الإقامة", Prefs.isIqamaSound(this) ? "شغال ✅" : "مقفول ❌", () -> {
+                Prefs.setIqamaSound(this, !Prefs.isIqamaSound(this));
+                AdhanScheduler.scheduleAll(this);
+                onSettingChanged();
+            });
+            addOption("⏳ فارق الإقامة عن الأذان", UiTheme.IQAMA_MODE_NAMES[Prefs.getIqamaMode(this) % UiTheme.IQAMA_MODE_NAMES.length], () -> {
+                Prefs.setIqamaMode(this, (Prefs.getIqamaMode(this) + 1) % UiTheme.IQAMA_MODE_NAMES.length);
+                AdhanScheduler.scheduleAll(this);
+                onSettingChanged();
+            });
+            addOption(AdhanPlayer.isPlaying() ? "⏹️ إيقاف الصوت الآن" : "🕌 تجربة صوت الإقامة الكاملة",
+                    AdhanPlayer.isPlaying() ? "يشتغل الآن — إيقاف" : "تشغيل إقامة الصلاة الآن", () -> {
+                if (AdhanPlayer.isPlaying()) {
+                    AdhanPlayer.stop();
+                    Toast.makeText(this, "⏹ تم إيقاف الصوت", Toast.LENGTH_SHORT).show();
+                } else {
+                    AdhanPlayer.playIqama(this);
+                    Toast.makeText(this, "🕌 قد قامت الصلاة — تشغيل الإقامة", Toast.LENGTH_SHORT).show();
+                }
+                renderOptions(false);
+                renderPreview();
+            });
+            addOption("⏰ تنبيه قبل الأذان بـ 5 دقائق", Prefs.isPreAdhanAlert(this) ? "مفعّل ✅" : "مقفول ❌", () -> {
+                Prefs.setPreAdhanAlert(this, !Prefs.isPreAdhanAlert(this));
+                onSettingChanged();
+            });
+            addOption("🌙 وضع رمضان (الإفطار والإمساك)", Prefs.isRamadanMode(this) ? "مفعّل ✅" : "عادي ❌", () -> {
+                Prefs.setRamadanMode(this, !Prefs.isRamadanMode(this));
+                onSettingChanged();
+            });
+            addOption("🔇 إسكات اليوتيوب أثناء الأذان", Prefs.isPauseMediaOnAdhan(this) ? "نعم ✅" : "دمج فقط ❌", () -> {
+                Prefs.setPauseMediaOnAdhan(this, !Prefs.isPauseMediaOnAdhan(this));
+                onSettingChanged();
+            });
+
+        } else if (currentTab == TAB_GAMES) {
+            addSectionLabel("🎮 الإعدادات الافتراضية للألعاب الجماعية");
+            int stay = Prefs.getQuizRevealStaySec(this);
+            addOption("⏭️ الانتقال بعد كشف الإجابة", stay > 0 ? ("تلقائي بعد " + stay + " ثوانٍ") : "يدوي بالريموت فقط", () -> {
+                int nxt = gameStayLimits[0];
+                for (int i = 0; i < gameStayLimits.length; i++) {
+                    if (gameStayLimits[i] == stay) nxt = gameStayLimits[(i + 1) % gameStayLimits.length];
+                }
+                Prefs.setQuizRevealStaySec(this, nxt);
+                GameRoom.revealStaySetting = nxt;
+                onSettingChanged();
+            });
+            int defP = Prefs.getGameDefaultPlayers(this);
+            addOption("👥 الحد الافتراضي للاعبين", defP == 0 ? "مفتوح (بدون حد)" : defP + " لاعبين", () -> {
+                int nxt = gamePlayerLimits[0];
+                for (int i = 0; i < gamePlayerLimits.length; i++) {
+                    if (gamePlayerLimits[i] == defP) nxt = gamePlayerLimits[(i + 1) % gamePlayerLimits.length];
+                }
+                Prefs.setGameDefaultPlayers(this, nxt);
+                onSettingChanged();
+            });
+            int defR = Prefs.getGameDefaultRounds(this);
+            addOption("🔁 عدد الجولات الافتراضي", defR + " جولات", () -> {
+                int nxt = gameRoundLimits[0];
+                for (int i = 0; i < gameRoundLimits.length; i++) {
+                    if (gameRoundLimits[i] == defR) nxt = gameRoundLimits[(i + 1) % gameRoundLimits.length];
+                }
+                Prefs.setGameDefaultRounds(this, nxt);
+                onSettingChanged();
+            });
+            int defT = Prefs.getGameDefaultTime(this);
+            addOption("⏱️ وقت السؤال الافتراضي", defT + " ثانية", () -> {
+                int nxt = gameTimeLimits[0];
+                for (int i = 0; i < gameTimeLimits.length; i++) {
+                    if (gameTimeLimits[i] == defT) nxt = gameTimeLimits[(i + 1) % gameTimeLimits.length];
+                }
+                Prefs.setGameDefaultTime(this, nxt);
+                onSettingChanged();
+            });
+            addOption("🔊 المؤثرات الصوتية في الألعاب", Prefs.isGameDefaultSfx(this) ? "شغالة ✅" : "صامت ❌", () -> {
+                Prefs.setGameDefaultSfx(this, !Prefs.isGameDefaultSfx(this));
+                onSettingChanged();
+            });
+            addOption("🕹️ فتح صالة الألعاب الآن", "الانتقال المباشر لقائمة الألعاب", () ->
+                    startActivity(new Intent(this, GamesActivity.class)));
+
+        } else if (currentTab == TAB_MOBILE) {
+            File[] custom = PhoneRemoteServer.wallpapersDir(this).listFiles();
+            int photoCount = custom == null ? 0 : custom.length;
+            String[] qrLabels = {"لوحة التحكم الكاملة (/)", "رفع صور الخلفية (/photos)", "ألعاب الجوال (/play)", "الرابط المنزلي المباشر (LAN)"};
+            addSectionLabel("📱 التحكم الشامل من الجوال والصور");
+            addOption("🎯 باركود الجوال المعروض", qrLabels[mobileQrTarget % qrLabels.length], () -> {
+                mobileQrTarget = (mobileQrTarget + 1) % qrLabels.length;
+                onSettingChanged();
+            });
+            addOption("🌐 تحديث الرابط العام الآن", "مزامنة من السيرفر 🔄", () -> {
+                new Thread(() -> {
+                    PrayerSyncHelper.syncFromRelayOrDirect(this);
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "تم تحديث الرابط: " + Prefs.effectiveBaseUrl(this), Toast.LENGTH_SHORT).show();
+                        onSettingChanged();
+                    });
+                }).start();
+            });
+            addOption("📸 الصور المرفوعة للخلفية", photoCount + " صورة محفوظة", () -> {
+                mobileQrTarget = 1;
+                onSettingChanged();
+                Toast.makeText(this, "امسح الباركود لرفع الصور من جوالك", Toast.LENGTH_LONG).show();
+            });
+            addOption("🗑️ حذف الصور المرفوعة", photoCount > 0 ? "حذف (" + photoCount + ") صورة" : "لا توجد صور مرفوعة", () -> {
+                if (custom != null) for (File f : custom) f.delete();
+                Prefs.bumpVersion(this);
+                Toast.makeText(this, "تم مسح الصور المرفوعة ✅", Toast.LENGTH_SHORT).show();
+                onSettingChanged();
+            });
+            addOption("🔄 إعادة السيرفر للرابط التلقائي", Prefs.getCustomServerUrl(this).isEmpty() ? "تلقائي (Cloudflare)" : "مسح الرابط المخصص", () -> {
+                Prefs.setCustomServerUrl(this, "");
+                onSettingChanged();
+            });
+
+        } else if (currentTab == TAB_SYSTEM) {
+            addSectionLabel("⚡ صيانة التلفزيون والشبكة والنظام");
+            addOption("🌐 إعدادات الشبكة والواي فاي", "فتح إعداد الإيثرنت والواي فاي", () -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                }
+            });
+            addOption("📺 إعدادات التلفزيون الأصلية", "الصوت والصورة والـ HDMI", () -> {
+                PackageManager pm = getPackageManager();
+                Intent tvSet = pm.getLaunchIntentForPackage("com.cultraview.hictvsetting");
+                if (tvSet != null) startActivity(tvSet);
+                else startActivity(new Intent(Settings.ACTION_SETTINGS));
+            });
+            addOption("♿ خدمة زر الهوم السريع", HomeKeyAccessibilityService.isConnected() ? "مفعّلة وتعمل ✅" : "معطّلة — اضغط للتفعيل", () -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                }
+            });
+            addOption("🔄 تحديث مواقيت الصلاة والطقس الآن", "مزامنة مباشرة مع السيرفر", () -> {
+                new Thread(() -> {
+                    PrayerSyncHelper.syncFromRelayOrDirect(this);
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "✅ تم تحديث المواقيت والطقس", Toast.LENGTH_SHORT).show();
+                        renderPreview();
+                    });
+                }).start();
+            });
+            addOption("⚡ تفريغ الذاكرة المؤقتة للتطبيق", "تحرير الذاكرة والتخزين المؤقت", () -> {
+                System.gc();
+                Toast.makeText(this, "⚡ تم تنظيف الذاكرة المؤقتة", Toast.LENGTH_SHORT).show();
+                renderPreview();
+            });
+        }
+
+        if (focusFirst && !optionRows.isEmpty()) {
+            optionRows.get(0).requestFocus();
+        } else if (prevFocusIdx >= 0 && prevFocusIdx < optionRows.size()) {
+            optionRows.get(prevFocusIdx).requestFocus();
+        }
+    }
+
+    private void onSettingChanged() {
+        lastSeenPrefVer = Prefs.getVersion(this);
+        refreshBackground();
+        refreshNavStyles();
+        renderOptions(false);
+        renderPreview();
+    }
+
+    private void addSectionLabel(String text) {
+        TextView tv = new TextView(this);
+        tv.setText(text);
+        tv.setTextColor(0xFF94A3B8);
+        tv.setTextSize(14);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setPadding(6, 2, 6, 8);
+        optionsColumn.addView(tv);
+    }
+
+    private void addOption(String title, String val, Runnable onClick) {
+        UiTheme.Palette p = UiTheme.palette(this);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setFocusable(true);
+        row.setPadding(18, 13, 18, 13);
+
+        StateListDrawable sld = new StateListDrawable();
+        GradientDrawable focused = new GradientDrawable();
+        focused.setColor((p.bgFill & 0x00FFFFFF) | 0xEE000000);
+        focused.setStroke(3, 0xFFFBBF24);
+        focused.setCornerRadius(16f);
+
+        GradientDrawable normal = new GradientDrawable();
+        normal.setColor(0x77111C2E);
+        normal.setStroke(1, 0x2FFFFFFF);
+        normal.setCornerRadius(16f);
+
+        sld.addState(new int[]{android.R.attr.state_focused}, focused);
+        sld.addState(new int[]{}, normal);
+        row.setBackground(sld);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(title);
+        tvTitle.setTextColor(0xFFF8FAFC);
+        tvTitle.setTextSize(15);
+        tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        row.addView(tvTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView tvVal = new TextView(this);
+        tvVal.setText(val);
+        tvVal.setTextColor(p.accent);
+        tvVal.setTextSize(14);
+        tvVal.setTypeface(Typeface.DEFAULT_BOLD);
+        tvVal.setMaxWidth(275);
+        tvVal.setSingleLine(true);
+        tvVal.setEllipsize(TextUtils.TruncateAt.END);
+        GradientDrawable vbg = new GradientDrawable();
+        vbg.setColor(0x5506101F);
+        vbg.setStroke(1, p.stroke);
+        vbg.setCornerRadius(12f);
+        tvVal.setBackground(vbg);
+        tvVal.setPadding(12, 6, 12, 6);
+        row.addView(tvVal);
+
+        row.setOnClickListener(v -> {
+            PcmAudioEngine.playSfx(this, PcmAudioEngine.SFX_NEXT);
+            onClick.run();
+        });
+
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rlp.bottomMargin = 8;
+        optionsColumn.addView(row, rlp);
+        optionRows.add(row);
+    }
+
+    private void renderPreview() {
+        previewPanel.removeAllViews();
+        UiTheme.Palette p = UiTheme.palette(this);
+
+        TextView pHdr = new TextView(this);
+        pHdr.setText("👁️  المعاينة الحية المباشرة");
+        pHdr.setTextColor(0xFFFBBF24);
+        pHdr.setTypeface(Typeface.DEFAULT_BOLD);
+        pHdr.setTextSize(17);
+        pHdr.setPadding(0, 0, 0, 10);
+        previewPanel.addView(pHdr);
+
+        if (currentTab == TAB_APPEARANCE || currentTab == TAB_CLOCK_LAYOUT) {
+            buildMiniHomePreview(p);
+        } else if (currentTab == TAB_ADHAN) {
+            buildPrayerPreview(p);
+        } else if (currentTab == TAB_GAMES) {
+            buildGamesPreview(p);
+        } else if (currentTab == TAB_MOBILE) {
+            buildMobileQrPreview(p);
+        } else {
+            buildSystemHealthPreview(p);
+        }
+    }
+
+    private void buildMiniHomePreview(UiTheme.Palette p) {
+        FrameLayout tvScreen = new FrameLayout(this);
+        GradientDrawable frameBg = new GradientDrawable();
+        frameBg.setColor(0xFF040811);
+        frameBg.setStroke(3, p.accent);
+        frameBg.setCornerRadius(18f);
+        tvScreen.setBackground(frameBg);
+        tvScreen.setPadding(3, 3, 3, 3);
+
+        ivMiniWall = new ImageView(this);
+        ivMiniWall.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        setMiniWallpaperImage(0);
+        tvScreen.addView(ivMiniWall, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        miniScrim = new View(this);
+        tvScreen.addView(miniScrim, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        inner.setPadding(16, 10, 16, 12);
+
+        tvMiniMarkets = new TextView(this);
+        tvMiniMarkets.setText("جدة • 24°C   |   الدولار 3.75 ر.س   •   الذهب");
+        tvMiniMarkets.setTextSize(10);
+        tvMiniMarkets.setTypeface(Typeface.DEFAULT_BOLD);
+        inner.addView(tvMiniMarkets);
+
+        // Top mini row
+        LinearLayout mid = new LinearLayout(this);
+        mid.setOrientation(LinearLayout.HORIZONTAL);
+        mid.setGravity(Gravity.CENTER_VERTICAL);
+
+        tvMiniClock = new TextView(this);
+        tvMiniClock.setTextColor(Color.WHITE);
+        tvMiniClock.setTypeface(Typeface.DEFAULT_BOLD);
+        mid.addView(tvMiniClock, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        miniHadithCard = new LinearLayout(this);
+        miniHadithCard.setOrientation(LinearLayout.VERTICAL);
+        miniHadithCard.setPadding(12, 8, 12, 8);
+        TextView mhT = new TextView(this);
+        mhT.setText("حديث اليوم");
+        mhT.setTextColor(p.accent);
+        mhT.setTextSize(10);
+        mhT.setTypeface(Typeface.DEFAULT_BOLD);
+        TextView mhB = new TextView(this);
+        mhB.setText("يسروا ولا تعسروا وبشروا ولا تنفروا");
+        mhB.setTextColor(0xFFF8FAFC);
+        mhB.setTextSize(11);
+        miniHadithCard.addView(mhT);
+        miniHadithCard.addView(mhB);
+        mid.addView(miniHadithCard, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        inner.addView(mid, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Prayer bar preview
+        miniPrayerCard = new LinearLayout(this);
+        miniPrayerCard.setOrientation(LinearLayout.HORIZONTAL);
+        miniPrayerCard.setGravity(Gravity.CENTER_VERTICAL);
+        miniPrayerCard.setPadding(12, 7, 12, 7);
+        tvMiniPrayerTxt = new TextView(this);
+        tvMiniPrayerTxt.setTextSize(10);
+        tvMiniPrayerTxt.setTypeface(Typeface.DEFAULT_BOLD);
+        tvMiniPrayerTxt.setSingleLine(true);
+        tvMiniPrayerTxt.setEllipsize(TextUtils.TruncateAt.END);
+        miniPrayerCard.addView(tvMiniPrayerTxt, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        tvMiniClubTxt = new TextView(this);
+        tvMiniClubTxt.setTextColor(0xFFFBBF24);
+        tvMiniClubTxt.setTextSize(10);
+        tvMiniClubTxt.setTypeface(Typeface.DEFAULT_BOLD);
+        tvMiniClubTxt.setPadding(8, 0, 0, 0);
+        miniPrayerCard.addView(tvMiniClubTxt);
+
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        plp.bottomMargin = 8;
+        inner.addView(miniPrayerCard, plp);
+
+        // Dock shape preview
+        miniDockRow = new LinearLayout(this);
+        miniDockRow.setOrientation(LinearLayout.HORIZONTAL);
+        inner.addView(miniDockRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 54));
+
+        tvScreen.addView(inner, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        previewPanel.addView(tvScreen, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 290));
+
+        tvMiniCaption = new TextView(this);
+        tvMiniCaption.setTextColor(0xFFCBD5E1);
+        tvMiniCaption.setTextSize(13);
+        tvMiniCaption.setPadding(6, 12, 6, 0);
+        previewPanel.addView(tvMiniCaption);
+
+        updateMiniPreviewValues();
+    }
+
+    private void updateMiniPreviewValues() {
+        if (tvMiniClock == null) return;
+        setMiniWallpaperImage(previewWallStep);
+        UiTheme.Palette p = UiTheme.palette(this);
+        miniScrim.setBackgroundColor(UiTheme.dimmerScrimColor(this));
+
+        boolean use24h = Prefs.is24h(this);
+        boolean sec = Prefs.isShowSeconds(this);
+        String pattern = use24h ? (sec ? "HH:mm:ss" : "HH:mm") : (sec ? "hh:mm:ss a" : "hh:mm a");
+        tvMiniClock.setText(new SimpleDateFormat(pattern, new Locale("ar")).format(new Date()));
+        int cSize = Prefs.getClockSize(this);
+        tvMiniClock.setTextSize(cSize == 2 ? 22 : (cSize == 1 ? 26 : 31));
+
+        tvMiniMarkets.setVisibility(Prefs.showMarkets(this) ? View.VISIBLE : View.INVISIBLE);
+        tvMiniMarkets.setTextColor(p.accent);
+        miniHadithCard.setVisibility(Prefs.showHadith(this) ? View.VISIBLE : View.INVISIBLE);
+        miniHadithCard.setBackground(UiTheme.makeCardBg(this, false));
+        miniPrayerCard.setBackground(UiTheme.makeCardBg(this, true));
+
+        PrayerCalculator.PrayerInfo info = PrayerCalculator.calculateToday(this);
+        tvMiniPrayerTxt.setText(info.nextLine);
+        tvMiniPrayerTxt.setTextColor(p.accent);
+        tvMiniClubTxt.setVisibility(Prefs.showClub(this) ? View.VISIBLE : View.GONE);
+        tvMiniClubTxt.setText(Prefs.getClubTitle(this));
+
+        miniDockRow.removeAllViews();
+        String[] sampleApps = {"▶ YouTube", "🎬 Netflix", "🎮 الألعاب"};
+        for (int i = 0; i < sampleApps.length; i++) {
+            TextView pill = new TextView(this);
+            pill.setText(sampleApps[i]);
+            pill.setTextColor(Color.WHITE);
+            pill.setTextSize(11);
+            pill.setTypeface(Typeface.DEFAULT_BOLD);
+            pill.setGravity(Gravity.CENTER);
+            pill.setBackground(UiTheme.makeDockCardBg(this, i == 0));
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
+            if (i < 2) dlp.setMarginEnd(8);
+            miniDockRow.addView(pill, dlp);
+        }
+
+        if (tvMiniCaption != null) {
+            tvMiniCaption.setText("• الثيم: " + UiTheme.THEME_NAMES[Prefs.getThemeColor(this) % UiTheme.THEME_NAMES.length]
+                    + "\n• الشكل: " + UiTheme.SHAPE_NAMES[Prefs.getCardShape(this) % UiTheme.SHAPE_NAMES.length]
+                    + "\n• الانتقال: " + UiTheme.TRANS_NAMES[Prefs.getTransition(this) % UiTheme.TRANS_NAMES.length]
+                    + "   |   كل " + Prefs.getWallIntervalSec(this) + " ث");
+        }
+    }
+
+    private void setMiniWallpaperImage(int step) {
+        if (ivMiniWall == null) return;
+        int src = Prefs.getWallSource(this);
+        java.util.List<File> custom = PhoneRemoteServer.sortedWallpapers(this);
+        if (src != 1 && !custom.isEmpty() && (src == 2 || step % (custom.size() + 4) < custom.size())) {
+            Bitmap bmp = PhoneRemoteServer.decodeScaledBitmap(custom.get(step % custom.size()).getAbsolutePath(), 640);
+            if (bmp != null) {
+                ivMiniWall.setImageBitmap(bmp);
+                return;
+            }
+        }
+        int[] walls = {R.drawable.bg_alula, R.drawable.bg_saudi1, R.drawable.bg_saudi2, R.drawable.bg_saudi3};
+        ivMiniWall.setImageResource(walls[step % walls.length]);
+    }
+
+    private void animateMiniWallpaper() {
+        if (ivMiniWall == null) return;
+        previewWallStep++;
+        int trans = Prefs.getTransition(this);
+        if (trans == 1) {
+            ivMiniWall.animate().translationX(-60f).alpha(0.25f).setDuration(250).withEndAction(() -> {
+                setMiniWallpaperImage(previewWallStep);
+                ivMiniWall.setTranslationX(60f);
+                ivMiniWall.animate().translationX(0f).alpha(1f).setDuration(300).start();
+            }).start();
+        } else if (trans == 2) {
+            setMiniWallpaperImage(previewWallStep);
+            ivMiniWall.setScaleX(1.0f);
+            ivMiniWall.setScaleY(1.0f);
+            ivMiniWall.animate().scaleX(1.1f).scaleY(1.1f).setDuration(700).start();
+        } else {
+            ivMiniWall.setScaleX(1f);
+            ivMiniWall.setScaleY(1f);
+            ivMiniWall.animate().alpha(0.2f).setDuration(250).withEndAction(() -> {
+                setMiniWallpaperImage(previewWallStep);
+                ivMiniWall.animate().alpha(1f).setDuration(350).start();
+            }).start();
+        }
+    }
+
+    private void buildPrayerPreview(UiTheme.Palette p) {
+        PrayerCalculator.PrayerInfo info = PrayerCalculator.calculateToday(this);
+        TextView nextTv = new TextView(this);
+        nextTv.setText("🕌  " + info.nextLine);
+        nextTv.setTextColor(p.accent);
+        nextTv.setTypeface(Typeface.DEFAULT_BOLD);
+        nextTv.setTextSize(15);
+        nextTv.setPadding(12, 10, 12, 10);
+        nextTv.setBackground(UiTheme.makeCardBg(this, true));
+        previewPanel.addView(nextTv);
+
+        TextView voiceTv = new TextView(this);
+        voiceTv.setText("🎙️ المؤذن: " + UiTheme.VOICE_NAMES[Prefs.getAdhanVoice(this) % UiTheme.VOICE_NAMES.length]
+                + "  •  الصوت: " + Prefs.getAdhanVolume(this) + "%"
+                + (AdhanPlayer.isPlaying() ? "  (🔊 يصدح الآن)" : ""));
+        voiceTv.setTextColor(0xFFFDE047);
+        voiceTv.setTextSize(13);
+        voiceTv.setPadding(6, 12, 6, 8);
+        previewPanel.addView(voiceTv);
+
+        String[] rows = PrayerCalculator.getFormattedSchedule(this);
+        for (String r : rows) {
+            TextView tv = new TextView(this);
+            tv.setText(r);
+            tv.setTextColor(0xFFF8FAFC);
+            tv.setTextSize(14);
+            tv.setTypeface(Typeface.DEFAULT_BOLD);
+            tv.setPadding(14, 10, 14, 10);
+            GradientDrawable rbg = new GradientDrawable();
+            rbg.setColor(0x5513233A);
+            rbg.setStroke(1, 0x33FFFFFF);
+            rbg.setCornerRadius(12f);
+            tv.setBackground(rbg);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = 6;
+            previewPanel.addView(tv, lp);
+        }
+    }
+
+    private void buildGamesPreview(UiTheme.Palette p) {
+        int stay = Prefs.getQuizRevealStaySec(this);
+        TextView flow = new TextView(this);
+        flow.setText("🕹️ مسار السؤال التلقائي:\n\n"
+                + "1️⃣ يظهر السؤال فقط على التلفزيون + حالة اللاعبين (✅ جاوب / ⏳ لسا)\n\n"
+                + "2️⃣ عند إجابة الجميع أو انتهاء (" + Prefs.getGameDefaultTime(this) + " ث) تظهر الإجابة والنتائج\n\n"
+                + "3️⃣ " + (stay > 0 ? "تبقى النتيجة " + stay + " ثوانٍ ثم تنتقل تلقائياً للسؤال التالي" : "تنتظر ضغطة الريموت للانتقال") + "\n\n"
+                + "⏸️ يتوفر زر «إيقاف مؤقت» في أي لحظة + 134 سؤالاً متجدداً لا تتكرر");
+        flow.setTextColor(0xFFE2E8F0);
+        flow.setTextSize(14);
+        flow.setLineSpacing(4f, 1.1f);
+        flow.setPadding(16, 16, 16, 16);
+        flow.setBackground(UiTheme.makeCardBg(this, false));
+        previewPanel.addView(flow);
+    }
+
+    private void buildMobileQrPreview(UiTheme.Palette p) {
+        String base = Prefs.effectiveBaseUrl(this);
+        String lan = Prefs.detectLocalBaseUrl();
+        String targetUrl = base;
+        String targetTitle = "⚙️ لوحة التحكم الشاملة";
+        int mode = mobileQrTarget % 4;
+        if (mode == 1) {
+            targetUrl = base + "/photos";
+            targetTitle = "🖼️ صفحة رفع الصور للخلفية";
+        } else if (mode == 2) {
+            targetUrl = base + "/play";
+            targetTitle = "🎮 صالة ألعاب الجوال";
+        } else if (mode == 3) {
+            targetUrl = lan;
+            targetTitle = "🏠 الرابط المحلي السريع (المنزل)";
+        }
+
+        LinearLayout qrBox = new LinearLayout(this);
+        qrBox.setOrientation(LinearLayout.VERTICAL);
+        qrBox.setGravity(Gravity.CENTER);
+        qrBox.setBackground(UiTheme.makeCardBg(this, true));
+        qrBox.setPadding(16, 14, 16, 14);
+
+        TextView tHdr = new TextView(this);
+        tHdr.setText(targetTitle);
+        tHdr.setTextColor(0xFFFBBF24);
+        tHdr.setTypeface(Typeface.DEFAULT_BOLD);
+        tHdr.setTextSize(15);
+        tHdr.setPadding(0, 0, 0, 10);
+        qrBox.addView(tHdr);
+
+        ImageView iv = new ImageView(this);
+        iv.setBackgroundColor(Color.WHITE);
+        iv.setPadding(10, 10, 10, 10);
+        Bitmap bmp = QrHelper.toBitmap(targetUrl, 230);
+        if (bmp != null) iv.setImageBitmap(bmp);
+        qrBox.addView(iv, new LinearLayout.LayoutParams(245, 245));
+
+        TextView urlTv = new TextView(this);
+        urlTv.setText("🌐 رابط الباركود:\n" + targetUrl + "\n\n🏠 رابط المنزل المباشر:\n" + lan);
+        urlTv.setTextColor(p.accent);
+        urlTv.setTextSize(12);
+        urlTv.setTypeface(Typeface.DEFAULT_BOLD);
+        urlTv.setGravity(Gravity.CENTER);
+        urlTv.setPadding(0, 10, 0, 4);
+        qrBox.addView(urlTv);
+
+        previewPanel.addView(qrBox);
+    }
+
+    private void buildSystemHealthPreview(UiTheme.Palette p) {
+        ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+        if (am != null) am.getMemoryInfo(mi);
+        long freeMb = mi.availMem / (1024L * 1024L);
+        long totMb = mi.totalMem / (1024L * 1024L);
+
+        boolean stockPresent = new File("/system/app/TvLauncher_Cetus_1_A/TvLauncher_Cetus_1_A.apk").exists();
+        boolean backupOk = new File("/sdcard/UrTV7_Backup/TvLauncher_Cetus_1_A.apk").exists();
+        String ethIp = getIfaceIp("eth0");
+        String wlanIp = getIfaceIp("wlan0");
+        String netLine = !ethIp.isEmpty()
+                ? ("✅ كابل الشبكة متصل (eth0): " + ethIp)
+                : (!wlanIp.isEmpty() ? ("✅ واي فاي متصل (wlan0): " + wlanIp) : "⚠️ غير متصل — افتح إعدادات الشبكة");
+
+        TextView tv = new TextView(this);
+        tv.setText("📊 الذاكرة المتاحة:  " + freeMb + " / " + totMb + " ميجابايت\n\n"
+                + "🌐 حالة الشبكة:\n"
+                + netLine + "\n\n"
+                + "🏠 الواجهة الأساسية للتلفزيون:\n"
+                + (stockPresent ? "⚠️ الواجهة القديمة ما زالت في /system" : "✅ محذوفة ومحرّرة — واجهة تلفزيونك هي الوحيدة") + "\n\n"
+                + "♿ خدمة التوجيه السريع لزر الهوم:\n"
+                + (HomeKeyAccessibilityService.isConnected() ? "✅ متصلة وتعيدك فوراً بدون الواجهة القديمة" : "⚠️ تحتاج تفعيل من الخيار المجاور") + "\n\n"
+                + "💾 ملف الاسترداد (Backup):\n"
+                + (backupOk ? "✅ محفوظ في /sdcard/UrTV7_Backup + Desktop" : "ℹ️ غير موجود في الذاكرة الداخلية") + "\n\n"
+                + "🔊 محرك الصوت + بنك الأسئلة:\n"
+                + "✅ PcmAudioEngine 44.1kHz  •  134 سؤالاً متجدداً");
+        tv.setTextColor(0xFFF8FAFC);
+        tv.setTextSize(14);
+        tv.setLineSpacing(4f, 1.1f);
+        tv.setPadding(16, 16, 16, 16);
+        tv.setBackground(UiTheme.makeCardBg(this, false));
+        previewPanel.addView(tv);
+    }
+
+    private String getIfaceIp(String ifaceName) {
+        try {
+            NetworkInterface nif = NetworkInterface.getByName(ifaceName);
+            if (nif == null || !nif.isUp()) return "";
+            for (InetAddress addr : Collections.list(nif.getInetAddresses())) {
+                if (!addr.isLoopbackAddress() && addr instanceof Inet4Address) {
+                    return addr.getHostAddress();
+                }
+            }
+        } catch (Exception ignored) { }
+        return "";
+    }
+
+    private Button makeActionPill(String text, int fill, Runnable action) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextColor(Color.WHITE);
+        b.setTextSize(14);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setFocusable(true);
+        b.setPadding(20, 10, 20, 10);
+        StateListDrawable sld = new StateListDrawable();
+        GradientDrawable focused = new GradientDrawable();
+        focused.setColor(fill);
+        focused.setStroke(3, 0xFFFBBF24);
+        focused.setCornerRadius(16f);
+        GradientDrawable normal = new GradientDrawable();
+        normal.setColor(fill);
+        normal.setStroke(1, 0x44FFFFFF);
+        normal.setCornerRadius(16f);
+        sld.addState(new int[]{android.R.attr.state_focused}, focused);
+        sld.addState(new int[]{}, normal);
+        b.setBackground(sld);
+        b.setOnClickListener(v -> action.run());
+        return b;
+    }
+}

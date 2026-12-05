@@ -1,0 +1,251 @@
+package sa.urtv.tv7;
+
+import android.content.Context;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class AiHelper {
+
+    private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+    private static final String MODEL_FAST = "qwen/qwen3.8-27b";
+
+    public static String chat(Context ctx, String systemPrompt, String userPrompt, int maxTokens) {
+        try {
+            String apiKey = Prefs.getGroqApiKey(ctx);
+            if (apiKey.isEmpty()) return "";
+
+            JSONObject body = new JSONObject();
+            body.put("model", MODEL_FAST);
+            body.put("temperature", 0.3);
+            body.put("max_tokens", maxTokens);
+
+            JSONArray msgs = new JSONArray();
+            msgs.put(new JSONObject().put("role", "system").put("content", systemPrompt));
+            msgs.put(new JSONObject().put("role", "user").put("content", userPrompt));
+            body.put("messages", msgs);
+
+            HttpURLConnection conn = (HttpURLConnection) new URL(GROQ_URL).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(5500);
+            conn.setReadTimeout(7500);
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Authorization", "Bearer " + apiKey);
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            conn.setRequestProperty("User-Agent", "UrTV7/1.0");
+
+            byte[] outBytes = body.toString().getBytes(StandardCharsets.UTF_8);
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(outBytes);
+            }
+
+            int code = conn.getResponseCode();
+            InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
+            if (is == null) return "";
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+            if (code < 200 || code >= 300) return "";
+            JSONObject resp = new JSONObject(sb.toString());
+            JSONArray choices = resp.optJSONArray("choices");
+            if (choices != null && choices.length() > 0) {
+                return choices.getJSONObject(0).getJSONObject("message").optString("content", "").trim();
+            }
+        } catch (Throwable ignored) { }
+        return "";
+    }
+
+    /**
+     * Uses Groq AI to verify whether each submitted word in "خمس خانات" is a real Arabic word
+     * matching its category (إنسان، حيوان، نبات، جماد، بلاد) and starting with the target letter.
+     * Returns null if offline/failed so caller can fall back to local rules cleanly.
+     */
+    public static Map<String, boolean[]> judgeFiveWords(
+            Context ctx, String letter, Map<String, String[]> submissions) {
+        if (ctx == null || submissions == null || submissions.isEmpty()) return null;
+        try {
+            String[] cats = GameRoom.FIVE_CATEGORIES;
+            JSONObject input = new JSONObject();
+            for (Map.Entry<String, String[]> e : submissions.entrySet()) {
+                JSONObject pObj = new JSONObject();
+                String[] vals = e.getValue();
+                for (int i = 0; i < 5; i++) {
+                    pObj.put(cats[i], vals[i] == null ? "" : vals[i]);
+                }
+                input.put(e.getKey(), pObj);
+            }
+            String sys = "أنت حكم عادل للعبة «خمس خانات» بحرف «" + letter + "». "
+                    + "لكل لاعب 5 خانات (إنسان، حيوان، نبات، جماد، بلاد). "
+                    + "اقبل الكلمة (true) إذا كانت كلمة عربية معروفة أو اسم شخص/حيوان/نبات/جماد/بلد حقيقي يبدأ بحرف «" + letter + "» ويناسب خانته (مثل: براء=إنسان، بقرة=حيوان، باب=جماد، بطيخ=نبات، بحرين=بلاد). "
+                    + "ارفض (false) فقط إذا كانت الخانة فارغة أو حروفاً عشوائية غير مفهومة أو لا تناسب التصنيف. "
+                    + "أعد JSON فقط بصيغة: {\"results\":{\"اسم_اللاعب\":[true,true,true,true,true]}} بدون أي شرح.";
+            String reply = chat(ctx, sys, input.toString(), 800);
+            if (reply.isEmpty()) return null;
+            int s = reply.indexOf('{');
+            int e = reply.lastIndexOf('}');
+            if (s < 0 || e <= s) return null;
+            JSONObject obj = new JSONObject(reply.substring(s, e + 1));
+            JSONObject resObj = obj.optJSONObject("results");
+            if (resObj == null) return null;
+
+            Map<String, boolean[]> out = new HashMap<>();
+            for (String player : submissions.keySet()) {
+                JSONArray arr = resObj.optJSONArray(player);
+                if (arr != null && arr.length() >= 5) {
+                    boolean[] flags = new boolean[5];
+                    for (int i = 0; i < 5; i++) flags[i] = arr.optBoolean(i, false);
+                    out.put(player, flags);
+                }
+            }
+            return out.isEmpty() ? null : out;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public static String fetchTimeAwareDua(Context ctx) {
+        Calendar cal = Calendar.getInstance();
+        int h = cal.get(Calendar.HOUR_OF_DAY);
+        int dow = cal.get(Calendar.DAY_OF_WEEK);
+        String period = h < 6 ? "الثلث الأخير من الليل والفجر"
+                : (h < 12 ? "الصباح"
+                : (h < 15 ? "الظهر"
+                : (h < 18 ? "العصر" : "المساء والليل")));
+        String dayNote = dow == Calendar.FRIDAY ? " (يوم الجمعة المبارك)" : "";
+        String sys = "أنت مساعد إسلامي موثوق. اكتب دعاءً أو ذكراً قصيراً جميلاً ومأثوراً يناسب وقت «" + period + "»" + dayNote + " في سطر واحد أو سطرين (بحد أقصى 22 كلمة)، بدون مقدمات.";
+        String out = chat(ctx, sys, "اذكر دعاءً مناسباً لهذا الوقت", 120);
+        return out.replace("\n", " ").trim();
+    }
+
+    public static class ClubMatchInfo {
+        public final String summary;
+        public final boolean isLive;
+        public ClubMatchInfo(String summary, boolean isLive) {
+            this.summary = summary;
+            this.isLive = isLive;
+        }
+    }
+
+    public static ClubMatchInfo fetchClubMatchInfo(Context ctx, String clubTitle) {
+        try {
+            String teamKeyword = "Al-Ittihad";
+            String c = clubTitle == null ? "" : clubTitle;
+            if (c.contains("الهلال")) teamKeyword = "Al-Hilal";
+            else if (c.contains("النصر")) teamKeyword = "Al-Nassr";
+            else if (c.contains("الأهلي") || c.contains("الاهلي")) teamKeyword = "Al-Ahli";
+            else if (c.contains("الشباب")) teamKeyword = "Al-Shabab";
+
+            String teamId = findEspnTeamId(teamKeyword);
+            if (teamId.isEmpty()) return new ClubMatchInfo("", false);
+
+            String json = httpGet("https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams/" + teamId + "/schedule");
+            if (json.isEmpty()) return new ClubMatchInfo("", false);
+            JSONObject root = new JSONObject(json);
+            JSONArray events = root.optJSONArray("events");
+            if (events == null || events.length() == 0) return new ClubMatchInfo("", false);
+
+            String lastResult = "";
+            String nextMatch = "";
+            boolean isLive = false;
+            java.text.SimpleDateFormat iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm'Z'", java.util.Locale.US);
+            iso.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            java.text.SimpleDateFormat outFmt = new java.text.SimpleDateFormat("EEE dd/MM • hh:mm a", new java.util.Locale("ar"));
+            outFmt.setTimeZone(java.util.TimeZone.getTimeZone("Asia/Riyadh"));
+
+            for (int i = 0; i < events.length(); i++) {
+                JSONObject ev = events.getJSONObject(i);
+                JSONArray comps = ev.optJSONArray("competitions");
+                if (comps == null || comps.length() == 0) continue;
+                JSONObject comp = comps.getJSONObject(0);
+                JSONObject statusType = comp.optJSONObject("status").optJSONObject("type");
+                String state = statusType != null ? statusType.optString("state", "") : "";
+                JSONArray competitors = comp.optJSONArray("competitors");
+                if (competitors == null || competitors.length() < 2) continue;
+
+                JSONObject c0 = competitors.getJSONObject(0);
+                JSONObject c1 = competitors.getJSONObject(1);
+                String n0 = c0.getJSONObject("team").optString("shortDisplayName", "");
+                String n1 = c1.getJSONObject("team").optString("shortDisplayName", "");
+
+                if ("in".equals(state)) {
+                    isLive = true;
+                    String s0 = c0.optJSONObject("score") != null ? c0.getJSONObject("score").optString("displayValue", "0") : "0";
+                    String s1 = c1.optJSONObject("score") != null ? c1.getJSONObject("score").optString("displayValue", "0") : "0";
+                    nextMatch = "🔴 مباشر الآن: " + n0 + " " + s0 + " - " + s1 + " " + n1;
+                } else if ("post".equals(state)) {
+                    String s0 = c0.optJSONObject("score") != null ? c0.getJSONObject("score").optString("displayValue", "0") : "0";
+                    String s1 = c1.optJSONObject("score") != null ? c1.getJSONObject("score").optString("displayValue", "0") : "0";
+                    lastResult = "آخر نتيجة: " + n0 + " " + s0 + " - " + s1 + " " + n1;
+                } else if ("pre".equals(state) && nextMatch.isEmpty()) {
+                    String dateStr = ev.optString("date", "");
+                    String when = dateStr;
+                    try {
+                        java.util.Date d = iso.parse(dateStr);
+                        if (d != null) when = outFmt.format(d);
+                    } catch (Exception ignored) { }
+                    nextMatch = "المباراة القادمة: " + n0 + " × " + n1 + " (" + when + ")";
+                }
+            }
+
+            StringBuilder out = new StringBuilder();
+            if (!lastResult.isEmpty()) out.append(lastResult);
+            if (!nextMatch.isEmpty()) {
+                if (out.length() > 0) out.append("\n");
+                out.append(nextMatch);
+            }
+            return new ClubMatchInfo(out.toString(), isLive);
+        } catch (Throwable ignored) {
+            return new ClubMatchInfo("", false);
+        }
+    }
+
+    private static String findEspnTeamId(String keyword) {
+        try {
+            String json = httpGet("https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams");
+            if (json.isEmpty()) return "";
+            JSONObject root = new JSONObject(json);
+            JSONArray leagues = root.getJSONArray("sports").getJSONObject(0).getJSONArray("leagues");
+            JSONArray teams = leagues.getJSONObject(0).getJSONArray("teams");
+            for (int i = 0; i < teams.length(); i++) {
+                JSONObject t = teams.getJSONObject(i).getJSONObject("team");
+                String name = t.optString("displayName", "");
+                if (name.toLowerCase(java.util.Locale.US).contains(keyword.toLowerCase(java.util.Locale.US))) {
+                    return t.optString("id", "");
+                }
+            }
+        } catch (Throwable ignored) { }
+        return "";
+    }
+
+    private static String httpGet(String urlStr) {
+        try {
+            HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(6000);
+            conn.setRequestProperty("User-Agent", "UrTV7/1.0");
+            if (conn.getResponseCode() != 200) return "";
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+            return sb.toString();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+}

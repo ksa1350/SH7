@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">#0B0F17</item>
+        <item name="android:colorBackground">#0B0F17</item>
+        <item name="android:textColor">#F3F4F6</item>
+        <item name="android:fontFamily">@font/cairo</item>
+    </style>
+</resources>
