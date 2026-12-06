@@ -168,6 +168,42 @@ public class PhoneRemoteServer {
                 Prefs.bumpPhotoUpload(ctx);
                 body = "{\"ok\":true}";
                 contentType = "application/json; charset=utf-8";
+            } else if (path.startsWith("/api/backup")) {
+                BackupHelper.saveBackupToDevice(ctx);
+                body = BackupHelper.exportJson(ctx);
+                contentType = "application/json; charset=utf-8";
+            } else if (path.startsWith("/api/restore") && "POST".equalsIgnoreCase(method)) {
+                byte[] data = chunked
+                        ? readChunkedBytes(rawIn, 256 * 1024)
+                        : readBytes(rawIn, Math.min(Math.max(0, contentLen), 256 * 1024));
+                boolean ok = BackupHelper.importJson(ctx, new String(data, StandardCharsets.UTF_8));
+                body = new JSONObject().put("ok", ok).toString();
+                contentType = "application/json; charset=utf-8";
+            } else if (path.startsWith("/api/checkupdate")) {
+                AppUpdater.ReleaseInfo rel = AppUpdater.checkLatest();
+                JSONObject uo = new JSONObject();
+                uo.put("current", BuildConfig.VERSION_NAME);
+                if (rel != null) {
+                    uo.put("ok", true).put("latest", rel.cleanVersion).put("tag", rel.tag)
+                            .put("updateAvailable", rel.updateAvailable).put("apkUrl", rel.apkUrl);
+                } else {
+                    uo.put("ok", false);
+                }
+                body = uo.toString();
+                contentType = "application/json; charset=utf-8";
+            } else if (path.startsWith("/api/doupdate")) {
+                String apkUrl = extractParam(path, "url");
+                if (apkUrl.isEmpty()) apkUrl = "https://github.com/ksa1350/SH7/releases/latest/download/SH7.apk";
+                final String finalUrl = apkUrl;
+                new Thread(() -> {
+                    String res = AppUpdater.downloadAndInstall(ctx, finalUrl);
+                    main.post(() -> Toast.makeText(ctx,
+                            "OK_SILENT".equals(res) ? "✅ تم تحديث SH7 بنجاح!"
+                                    : ("OK_INSTALLER".equals(res) ? "📦 اضغط تثبيت على التلفزيون لإكمال التحديث" : "⚠️ " + res),
+                            Toast.LENGTH_LONG).show());
+                }).start();
+                body = "{\"ok\":true}";
+                contentType = "application/json; charset=utf-8";
             } else if (path.startsWith("/api/prefs")) {
                 body = prefsJson();
                 contentType = "application/json; charset=utf-8";
@@ -658,6 +694,14 @@ public class PhoneRemoteServer {
                 + "<button class='btn green' onclick=\"setp('groqKey',document.getElementById('gkey').value.trim())\">حفظ مفتاح الذكاء الاصطناعي</button>"
                 + "<input type='text' id='clurl' style='width:100%;box-sizing:border-box;margin:10px 0 8px' placeholder='رابط البث المباشر للمباراة (اختياري)'>"
                 + "<button class='btn blue' onclick=\"setp('clubLiveUrl',document.getElementById('clurl').value.trim())\">حفظ رابط البث المباشر</button></div>"
+                + "<div class='card'><div class='ctitle'>🚀 تحديث SH7 والنسخ الاحتياطي (v" + BuildConfig.VERSION_NAME + ")</div>"
+                + "<div class='grid2'>"
+                + "<button class='btn green' onclick='chkUpd()'>🔄 فحص وتحديث SH7</button>"
+                + "<a class='btn blue' href='/api/backup' download='SH7_backup.json'>💾 حفظ نسخة احتياطية</a>"
+                + "</div>"
+                + "<div id='updst' style='font-size:12px;color:#fbbf24;margin-top:6px'></div>"
+                + "<input id='bkfile' type='file' accept='.json,application/json' style='width:100%;margin:8px 0 6px'>"
+                + "<button class='btn' onclick='restBk()'>♻️ استعادة نسخة احتياطية من الجوال</button></div>"
                 + "<div class='card'><div class='ctitle'>🔗 رابط السيرفر العام</div>"
                 + "<input type='text' id='srv' style='width:100%;box-sizing:border-box' placeholder='https://your-server.com'>"
                 + "<button class='btn' style='margin-top:8px' onclick='saveSrv()'>حفظ رابط السيرفر</button>"
@@ -677,6 +721,8 @@ public class PhoneRemoteServer {
                 + "function adhanAct(a){fetch('/api/adhan?action='+a).then(()=>msgToast(a==='stop'?'⏹️ تم إيقاف الصوت':'🔊 تم التشغيل على التلفزيون'));}"
                 + "function ghost(c){fetch('/api/gamehost?cmd='+c).then(()=>{loadPrefs();msgToast('🎮 تم تنفيذ أمر اللعبة');});}"
                 + "function saveSrv(){var u=document.getElementById('srv').value.trim();fetch('/api/setserver?url='+encodeURIComponent(u)).then(r=>r.json()).then(d=>{document.getElementById('srvst').innerText='✅ الفعّال الآن: '+d.base;});}"
+                + "function chkUpd(){var st=document.getElementById('updst');st.innerText='⏳ جاري فحص التحديثات...';fetch('/api/checkupdate').then(r=>r.json()).then(d=>{if(!d.ok){st.innerText='⚠️ تعذر فحص التحديثات';return;}if(!d.updateAvailable){st.innerText='✅ أنت على أحدث إصدار (v'+d.current+')';return;}st.innerText='⬇️ جاري تحديث SH7 إلى '+d.tag+'...';fetch('/api/doupdate?url='+encodeURIComponent(d.apkUrl));});}"
+                + "function restBk(){var f=document.getElementById('bkfile').files[0];if(!f){msgToast('اختر ملف SH7_backup.json أولاً');return;}f.text().then(t=>fetch('/api/restore',{method:'POST',body:t}).then(r=>r.json()).then(d=>{msgToast(d.ok?'✅ تمت استعادة الإعدادات!':'❌ ملف غير صالح');loadPrefs();}));}"
                 + "async function prepPhoto(file){try{var url=URL.createObjectURL(file);var img=await new Promise((res,rej)=>{var im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=url;});var sc=Math.min(1,1920/Math.max(img.width,img.height));var cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*sc));cv.height=Math.max(1,Math.round(img.height*sc));cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);URL.revokeObjectURL(url);var blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.9));return blob||file;}catch(e){return file;}}"
                 + "async function upPhotos(){var f=document.getElementById('fup').files;if(!f.length){msgToast('اختر صورة أولاً');return;}var st=document.getElementById('upst');st.innerText='جاري تجهيز ورفع الصور...';var okc=0;for(var i=0;i<f.length;i++){var body=await prepPhoto(f[i]);var r=await fetch('/api/upload?n='+i,{method:'POST',body:body});var j=await r.json().catch(()=>({ok:false}));if(j.ok)okc++;}st.innerText=okc?('✅ تم رفع '+okc+' صورة وظهرت على الشاشة!'):'❌ فشل الرفع أو صيغة الصورة غير مدعومة';loadPrefs();}"
                 + "function clrPhotos(){fetch('/api/clearphotos').then(()=>{document.getElementById('upst').innerText='تم المسح';loadPrefs();});}"

@@ -498,7 +498,41 @@ public class SettingsActivity extends AppCompatActivity {
             });
 
         } else if (currentTab == TAB_SYSTEM) {
-            addSectionLabel("⚡ صيانة التلفزيون والشبكة والنظام");
+            addSectionLabel("🚀 تحديث SH7 والنسخ الاحتياطي والنظام");
+            addOption("🔄 تحديث SH7 (الإصدار v" + BuildConfig.VERSION_NAME + ")", "فحص وتحديث مباشر من GitHub بدون حذف الإعدادات", () -> {
+                Toast.makeText(this, "⏳ جاري البحث عن تحديثات SH7...", Toast.LENGTH_SHORT).show();
+                new Thread(() -> {
+                    AppUpdater.ReleaseInfo info = AppUpdater.checkLatest();
+                    if (info == null) {
+                        runOnUiThread(() -> Toast.makeText(this, "⚠️ تعذر الاتصال بـ GitHub — تأكد من الإنترنت", Toast.LENGTH_LONG).show());
+                        return;
+                    }
+                    if (!info.updateAvailable) {
+                        runOnUiThread(() -> Toast.makeText(this, "✅ لديك أحدث إصدار بالفعل (v" + BuildConfig.VERSION_NAME + ")", Toast.LENGTH_LONG).show());
+                        return;
+                    }
+                    runOnUiThread(() -> Toast.makeText(this, "⬇️ يتوفر تحديث " + info.tag + " — جاري التحميل والنسخ الاحتياطي...", Toast.LENGTH_LONG).show());
+                    String res = AppUpdater.downloadAndInstall(this, info.apkUrl);
+                    runOnUiThread(() -> {
+                        if ("OK_SILENT".equals(res)) {
+                            Toast.makeText(this, "✅ تم تحديث SH7 إلى " + info.tag + " بنجاح!", Toast.LENGTH_LONG).show();
+                        } else if ("OK_INSTALLER".equals(res)) {
+                            Toast.makeText(this, "📦 اختر «تثبيت» لإكمال التحديث بدون فقدان إعداداتك", Toast.LENGTH_LONG).show();
+                        } else {
+                            Toast.makeText(this, "⚠️ " + res, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }).start();
+            });
+            addOption("💾 حفظ نسخة احتياطية للإعدادات", "حفظ الثيم والأذان والنادي في SH7_backup.json", () -> {
+                String path = BackupHelper.saveBackupToDevice(this);
+                Toast.makeText(this, path.isEmpty() ? "⚠️ تعذر الحفظ" : ("✅ تم حفظ النسخة الاحتياطية: " + path), Toast.LENGTH_LONG).show();
+            });
+            addOption("♻️ استعادة النسخة الاحتياطية", "استرجاع جميع إعداداتك المحفوظة بضغطة واحدة", () -> {
+                boolean ok = BackupHelper.restoreFromDevice(this);
+                Toast.makeText(this, ok ? "✅ تم استعادة الإعدادات بنجاح!" : "⚠️ لا توجد نسخة احتياطية محفوظة بعد", Toast.LENGTH_LONG).show();
+                if (ok) onSettingChanged();
+            });
             addOption("🌐 إعدادات الشبكة والواي فاي", "فتح إعداد الإيثرنت والواي فاي", () -> {
                 try {
                     startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));

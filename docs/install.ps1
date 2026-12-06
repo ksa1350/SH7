@@ -1,24 +1,24 @@
 ﻿# ==============================================================================
-# UrTV7 Auto-Installer for Windows (PowerShell)
-# One-liner: irm https://ksa1350.github.io/UrTV7/install.ps1 | iex
-# Repo:      https://github.com/ksa1350/UrTV7
+# SH7 Auto-Installer for Windows (PowerShell)
+# One-liner: irm https://ksa1350.github.io/SH7/install.ps1 | iex
+# Repo:      https://github.com/ksa1350/SH7
 # ==============================================================================
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
-$Repo = "ksa1350/UrTV7"
-$ApkUrl = "https://github.com/$Repo/releases/latest/download/UrTV7.apk"
-$WorkDir = Join-Path $env:LOCALAPPDATA "UrTV7"
+$Repo = "ksa1350/SH7"
+$ApkUrl = "https://github.com/$Repo/releases/latest/download/SH7.apk"
+$WorkDir = Join-Path $env:LOCALAPPDATA "SH7"
 $AdbDir = Join-Path $WorkDir "platform-tools"
 $AdbExe = Join-Path $AdbDir "adb.exe"
-$ApkFile = Join-Path $WorkDir "UrTV7.apk"
+$ApkFile = Join-Path $WorkDir "SH7.apk"
 
 New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "   UrTV7 v7.0 — المثبّت الذكي التلقائي لتلفزيون Android TV" -ForegroundColor Yellow
-Write-Host "   https://ksa1350.github.io/UrTV7/" -ForegroundColor DarkCyan
+Write-Host "   SH7 v7.1 — المثبّت الذكي التلقائي لتلفزيون Android TV" -ForegroundColor Yellow
+Write-Host "   https://ksa1350.github.io/SH7/" -ForegroundColor DarkCyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -115,25 +115,31 @@ $uid = (& $AdbExe -s $targetSerial shell id).Trim()
 $isRoot = $uid -match "uid=0"
 Write-Host "      التلفزيون: $model (Android SDK $sdk | Root=$isRoot)" -ForegroundColor Cyan
 
-# 3. Download latest UrTV7.apk from GitHub Releases
-Write-Host "[3/6] جاري تحميل أحدث نسخة من UrTV7.apk..." -ForegroundColor Yellow
+# 3. Download latest SH7.apk from GitHub Releases
+Write-Host "[3/6] جاري تحميل أحدث نسخة من SH7.apk..." -ForegroundColor Yellow
 Invoke-WebRequest -Uri $ApkUrl -OutFile $ApkFile -UseBasicParsing
 $apkSizeMb = [Math]::Round((Get-Item $ApkFile).Length / 1MB, 1)
 Write-Host "      تم التحميل بنجاح ($apkSizeMb MB) ✅" -ForegroundColor Green
 
-# 4. Smart Install (Root priv-app vs Standard Android TV)
-Write-Host "[4/6] جاري تثبيت UrTV7 على التلفزيون..." -ForegroundColor Yellow
+# 4. Smart Install (Root priv-app vs Standard Android TV) + Auto-Backup
+Write-Host "[4/6] جاري حفظ نسخة احتياطية ثم تثبيت SH7 على التلفزيون..." -ForegroundColor Yellow
+try {
+    $curIp = (& $AdbExe -s $targetSerial shell "ip -4 addr show | grep 'inet ' | grep -v '127.0.0.1' | head -n 1 | awk '{print `$2}' | cut -d/ -f1" 2>$null).Trim()
+    if ($curIp) {
+        Invoke-WebRequest -Uri "http://${curIp}:8765/api/backup" -OutFile (Join-Path $WorkDir "SH7_backup.json") -TimeoutSec 3 -UseBasicParsing -ErrorAction SilentlyContinue | Out-Null
+    }
+} catch {}
 $installedPriv = $false
 if ($isRoot) {
     $freeKb = (& $AdbExe -s $targetSerial shell "df /system | tail -n 1 | awk '{print `$4}'" 2>$null).Trim()
     if ($freeKb -match '^\d+$' -and [int]$freeKb -gt 22000) {
-        & $AdbExe -s $targetSerial push $ApkFile /data/local/tmp/UrTV7.apk | Out-Null
-        & $AdbExe -s $targetSerial shell "stop; sleep 2; mount -o rw,remount /system 2>/dev/null || mount -o rw,remount / /system 2>/dev/null || true; rm -rf /system/priv-app/UrTV7; mkdir -p /system/priv-app/UrTV7; chmod 0755 /system/priv-app/UrTV7; cp /data/local/tmp/UrTV7.apk /system/priv-app/UrTV7/UrTV7.apk && sync && rm -f /data/local/tmp/UrTV7.apk && chmod 0644 /system/priv-app/UrTV7/UrTV7.apk; start" | Out-Null
-        Write-Host "      تم التثبيت كتطبيق نظام (/system/priv-app/UrTV7) — جاري انتظار إعادة الإقلاع..." -ForegroundColor Green
+        & $AdbExe -s $targetSerial push $ApkFile /data/local/tmp/SH7.apk | Out-Null
+        & $AdbExe -s $targetSerial shell "stop; sleep 2; mount -o rw,remount /system 2>/dev/null || mount -o rw,remount / /system 2>/dev/null || true; rm -rf /system/priv-app/UrTV7 /system/priv-app/SH7; mkdir -p /system/priv-app/SH7; chmod 0755 /system/priv-app/SH7; cp /data/local/tmp/SH7.apk /system/priv-app/SH7/SH7.apk && sync && rm -f /data/local/tmp/SH7.apk && chmod 0644 /system/priv-app/SH7/SH7.apk; start" | Out-Null
+        Write-Host "      تم التثبيت كتطبيق نظام (/system/priv-app/SH7) — جاري انتظار إعادة الإقلاع..." -ForegroundColor Green
         Start-Sleep -Seconds 14
         for ($i = 0; $i -lt 30; $i++) {
             $pm = (& $AdbExe -s $targetSerial shell "pm path sa.urtv.tv7" 2>$null)
-            if ($pm -match "UrTV7") { break }
+            if ($pm -match "SH7") { break }
             Start-Sleep -Seconds 2
         }
         $installedPriv = $true
@@ -159,7 +165,7 @@ if (-not $tvIp -and $targetSerial -match "^([0-9\.]+):") { $tvIp = $Matches[1] }
 
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Green
-Write-Host "   🎉 تم تثبيت وضبط UrTV7 على التلفزيون بنجاح!" -ForegroundColor Green
+Write-Host "   🎉 تم تثبيت وضبط SH7 على التلفزيون بنجاح!" -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Green
 if ($tvIp) {
     Write-Host "   📱 لوحة التحكم الشاملة من الجوال:  http://${tvIp}:8765" -ForegroundColor Cyan

@@ -308,6 +308,31 @@ public class HomeActivity extends AppCompatActivity {
         handler.removeCallbacks(wallTick);
     }
 
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // Free heavy wallpaper bitmap when YouTube/SmartTube or another app is foregrounded (prevents 915MB RAM ANR!)
+        if (ivWallpaper != null) {
+            ivWallpaper.setImageDrawable(null);
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (ivWallpaper != null && ivWallpaper.getDrawable() == null) {
+            showInitialWallpaper();
+        }
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN && ivWallpaper != null) {
+            ivWallpaper.setImageDrawable(null);
+        }
+    }
+
     private void syncAudioIndicator() {
         if (btnStopAudio == null) return;
         boolean playing = PcmAudioEngine.isPlaying();

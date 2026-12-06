@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# UrTV7 Auto-Installer for Linux / macOS / Android Termux
-# One-liner: curl -fsSL https://ksa1350.github.io/UrTV7/install.sh | bash
-# Repo:      https://github.com/ksa1350/UrTV7
+# SH7 Auto-Installer for Linux / macOS / Android Termux
+# One-liner: curl -fsSL https://ksa1350.github.io/SH7/install.sh | bash
+# Repo:      https://github.com/ksa1350/SH7
 # ==============================================================================
 set -e
 
-REPO="ksa1350/UrTV7"
-APK_URL="https://github.com/${REPO}/releases/latest/download/UrTV7.apk"
+REPO="ksa1350/SH7"
+APK_URL="https://github.com/${REPO}/releases/latest/download/SH7.apk"
 WORK_DIR="${HOME}/.urtv7"
-APK_FILE="${WORK_DIR}/UrTV7.apk"
+APK_FILE="${WORK_DIR}/SH7.apk"
 mkdir -p "${WORK_DIR}"
 
 echo ""
 echo "=========================================================="
-echo "   UrTV7 v7.0 — المثبّت الذكي التلقائي لتلفزيون Android TV"
-echo "   https://ksa1350.github.io/UrTV7/"
+echo "   SH7 v7.1 — المثبّت الذكي التلقائي لتلفزيون Android TV"
+echo "   https://ksa1350.github.io/SH7/"
 echo "=========================================================="
 echo ""
 
@@ -90,20 +90,20 @@ UID_STR="$(adb -s "${TARGET}" shell id | tr -d '\r')"
 echo "      التلفزيون: ${MODEL} (SDK ${SDK})"
 
 # 3. Download APK
-echo "[3/6] جاري تحميل أحدث نسخة UrTV7.apk..."
+echo "[3/6] جاري تحميل أحدث نسخة SH7.apk..."
 curl -fsSL "${APK_URL}" -o "${APK_FILE}"
 
 # 4. Install (Root priv-app or standard)
-echo "[4/6] جاري تثبيت UrTV7..."
+echo "[4/6] جاري تثبيت SH7..."
 INSTALLED_PRIV=0
 if echo "${UID_STR}" | grep -q "uid=0"; then
     FREE_KB="$(adb -s "${TARGET}" shell "df /system | tail -n 1 | awk '{print \$4}'" | tr -d '\r')"
     if [ -n "${FREE_KB}" ] && [ "${FREE_KB}" -gt 22000 ] 2>/dev/null; then
-        adb -s "${TARGET}" push "${APK_FILE}" /data/local/tmp/UrTV7.apk >/dev/null
-        adb -s "${TARGET}" shell "stop; sleep 2; mount -o rw,remount /system 2>/dev/null || mount -o rw,remount / /system 2>/dev/null || true; rm -rf /system/priv-app/UrTV7; mkdir -p /system/priv-app/UrTV7; chmod 0755 /system/priv-app/UrTV7; cp /data/local/tmp/UrTV7.apk /system/priv-app/UrTV7/UrTV7.apk && sync && rm -f /data/local/tmp/UrTV7.apk && chmod 0644 /system/priv-app/UrTV7/UrTV7.apk; start"
+        adb -s "${TARGET}" push "${APK_FILE}" /data/local/tmp/SH7.apk >/dev/null
+        adb -s "${TARGET}" shell "stop; sleep 2; mount -o rw,remount /system 2>/dev/null || mount -o rw,remount / /system 2>/dev/null || true; rm -rf /system/priv-app/UrTV7 /system/priv-app/SH7; mkdir -p /system/priv-app/SH7; chmod 0755 /system/priv-app/SH7; cp /data/local/tmp/SH7.apk /system/priv-app/SH7/SH7.apk && sync && rm -f /data/local/tmp/SH7.apk && chmod 0644 /system/priv-app/SH7/SH7.apk; start"
         sleep 14
         for _ in $(seq 1 30); do
-            adb -s "${TARGET}" shell "pm path sa.urtv.tv7" 2>/dev/null | grep -q "UrTV7" && break
+            adb -s "${TARGET}" shell "pm path sa.urtv.tv7" 2>/dev/null | grep -q "SH7" && break
             sleep 2
         done
         INSTALLED_PRIV=1
@@ -124,7 +124,7 @@ adb -s "${TARGET}" shell "am start -n sa.urtv.tv7/.HomeActivity" >/dev/null
 TV_IP="$(adb -s "${TARGET}" shell "ip -4 addr show | grep 'inet ' | grep -v '127.0.0.1' | head -n 1 | awk '{print \$2}' | cut -d/ -f1" | tr -d '\r')"
 echo ""
 echo "=========================================================="
-echo "   🎉 تم تثبيت وضبط UrTV7 بنجاح!"
+echo "   🎉 تم تثبيت وضبط SH7 بنجاح!"
 [ -n "${TV_IP}" ] && echo "   📱 لوحة التحكم من الجوال: http://${TV_IP}:8765"
 [ -n "${TV_IP}" ] && echo "   🎮 صالة الألعاب الجماعية: http://${TV_IP}:8765/play"
 echo "=========================================================="

@@ -1,6 +1,6 @@
-# UrTV7 Autonomous Setup Prompt (للمساعد الذكي — AI Agent Setup Guide)
+# SH7 Autonomous Setup Prompt (للمساعد الذكي — AI Agent Setup Guide)
 
-Follow these exact steps when the user asks you to set up their Android TV with **UrTV7** (`https://github.com/ksa1350/UrTV7`).
+Follow these exact steps when the user asks you to set up their Android TV with **SH7** (`https://github.com/ksa1350/SH7`).
 
 ## Step 1 — Ask the User (Quick Preferences)
 Before running commands, ask the user only what is needed (keep it brief, in Arabic if they wrote in Arabic):
@@ -15,19 +15,19 @@ Before running commands, ask the user only what is needed (keep it brief, in Ara
 
 ## Step 3 — Smart Install (Root vs Standard)
 - Check `adb shell id`:
-  - **Rooted Android TV (`uid=0`)**: Check free space on `/system` (`df /system`). Push `UrTV7.apk` to `/data/local/tmp/UrTV7.apk`, `stop`, remount `/system` read-write, replace `/system/priv-app/UrTV7/UrTV7.apk` (`chmod 0644`), `sync`, `start`, and wait until `pm path sa.urtv.tv7` succeeds.
-  - **Standard Non-Root Android TV / Google TV**: Run `adb install -r -g UrTV7.apk`.
+  - **Rooted Android TV (`uid=0`)**: Check free space on `/system` (`df /system`). Push `SH7.apk` to `/data/local/tmp/SH7.apk`, `stop`, remount `/system` read-write, replace `/system/priv-app/SH7/SH7.apk` (`chmod 0644`), `sync`, `start`, and wait until `pm path sa.urtv.tv7` succeeds.
+  - **Standard Non-Root Android TV / Google TV**: Run `adb install -r -g SH7.apk`.
 
 ## Step 4 — Auto-Configure Optimal Settings
-1. Enable the Home-key Accessibility service so pressing the Home button always opens UrTV7 cleanly without restarting:
+1. Enable the Home-key Accessibility service so pressing the Home button always opens SH7 cleanly without restarting:
    ```bash
    adb shell "settings put secure enabled_accessibility_services sa.urtv.tv7/sa.urtv.tv7.HomeKeyAccessibilityService; settings put secure accessibility_enabled 1"
    ```
-2. Set UrTV7 as the default Home launcher:
+2. Set SH7 as the default Home launcher:
    ```bash
    adb shell "cmd package set-home-activity sa.urtv.tv7/.HomeActivity"
    ```
-3. Launch UrTV7:
+3. Launch SH7:
    ```bash
    adb shell "am start -n sa.urtv.tv7/.HomeActivity"
    ```

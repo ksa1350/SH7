@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
 
     <uses-feature
         android:name="android.software.leanback"
@@ -16,7 +19,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="تلفزيونك"
+        android:label="SH7"
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="true">
@@ -58,7 +61,7 @@
         <service
             android:name=".HomeKeyAccessibilityService"
             android:exported="true"
-            android:label="تلفزيونك: التحكم وزر الرئيسية"
+            android:label="SH7: التحكم وزر الرئيسية"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -71,7 +74,7 @@
         <service
             android:name=".UrTvDreamService"
             android:exported="true"
-            android:label="شاشة تلفزيونك"
+            android:label="شاشة SH7"
             android:permission="android.permission.BIND_DREAM_SERVICE">
             <intent-filter>
                 <action android:name="android.service.dreams.DreamService" />
