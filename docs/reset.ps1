@@ -1,4 +1,4 @@
-# SH7 Safe Reset / Uninstall Script (Windows PowerShell)
+﻿# SH7 Safe Reset / Uninstall Script (Windows PowerShell)
 # One-liner: irm https://ksa1350.github.io/SH7/reset.ps1 | iex
 $ErrorActionPreference = "Stop"
 $AdbExe = (Get-Command adb -ErrorAction SilentlyContinue).Source
