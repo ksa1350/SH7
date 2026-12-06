@@ -22,8 +22,8 @@ android {
         applicationId "sa.urtv.tv7"
         minSdk 24
         targetSdk 34
-        versionCode 8
-        versionName "7.1.0"
+        versionCode 9
+        versionName "7.1.1"
         buildConfigField "String", "GROQ_API_KEY", "\"${localGroqKey}\""
     }
 

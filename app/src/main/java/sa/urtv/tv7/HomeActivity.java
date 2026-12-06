@@ -102,6 +102,8 @@ public class HomeActivity extends AppCompatActivity {
     private int lastAppliedPrefVer = -1;
     private int lastAppliedUploadVer = -1;
     private int lastAppliedWallSrc = -1;
+    private String lastShownCustomPath = null;
+    private int lastShownResId = R.drawable.bg_alula;
     private int verseIdx = 0;
     private int tickCounter = 0;
     private int loadedAppCount = -1;
@@ -276,6 +278,9 @@ public class HomeActivity extends AppCompatActivity {
         isForeground = true;
         lastAppliedPrefVer = Prefs.getVersion(this);
         applyAppearance();
+        if (ivWallpaper != null && ivWallpaper.getDrawable() == null) {
+            restoreCurrentWallpaper();
+        }
         syncAudioIndicator();
         int upVer = Prefs.getPhotoUploadVer(this);
         if (upVer != lastAppliedUploadVer) {
@@ -309,26 +314,19 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onStop() {
-        super.onStop();
-        // Free heavy wallpaper bitmap when YouTube/SmartTube or another app is foregrounded (prevents 915MB RAM ANR!)
-        if (ivWallpaper != null) {
-            ivWallpaper.setImageDrawable(null);
-        }
-    }
-
-    @Override
     protected void onStart() {
         super.onStart();
         if (ivWallpaper != null && ivWallpaper.getDrawable() == null) {
-            showInitialWallpaper();
+            restoreCurrentWallpaper();
         }
     }
 
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        // Only free wallpaper bitmap when the entire app is backgrounded (e.g. YouTube/SmartTube is open)
         if (level >= TRIM_MEMORY_UI_HIDDEN && ivWallpaper != null) {
+            ivWallpaper.animate().cancel();
             ivWallpaper.setImageDrawable(null);
         }
     }
@@ -419,18 +417,47 @@ public class HomeActivity extends AppCompatActivity {
         b.setTextColor(textColor);
     }
 
+    private void resetWallpaperTransform() {
+        if (ivWallpaper == null) return;
+        ivWallpaper.animate().cancel();
+        ivWallpaper.setAlpha(1f);
+        ivWallpaper.setTranslationX(0f);
+        ivWallpaper.setScaleX(1f);
+        ivWallpaper.setScaleY(1f);
+    }
+
     private void showInitialWallpaper() {
+        resetWallpaperTransform();
         int srcMode = Prefs.getWallSource(this);
         List<File> custom = PhoneRemoteServer.sortedWallpapers(this);
         if (!custom.isEmpty() && (srcMode == 2 || (srcMode == 0 && Prefs.getPhotoUploadVer(this) > 0))) {
             loadCustomIntoWallpaper(custom.get(0), false);
+        } else {
+            lastShownCustomPath = null;
+            lastShownResId = wallpapers[Math.abs(wallIdx) % wallpapers.length];
+            ivWallpaper.setImageResource(lastShownResId);
         }
+    }
+
+    private void restoreCurrentWallpaper() {
+        resetWallpaperTransform();
+        if (lastShownCustomPath != null) {
+            File f = new File(lastShownCustomPath);
+            if (f.exists()) {
+                loadCustomIntoWallpaper(f, false);
+                return;
+            }
+        }
+        showInitialWallpaper();
     }
 
     private void showLatestUploadedPhoto() {
         List<File> custom = PhoneRemoteServer.sortedWallpapers(this);
         if (custom.isEmpty()) {
-            ivWallpaper.setImageResource(wallpapers[0]);
+            lastShownCustomPath = null;
+            lastShownResId = wallpapers[0];
+            resetWallpaperTransform();
+            ivWallpaper.setImageResource(lastShownResId);
             return;
         }
         loadCustomIntoWallpaper(custom.get(0), true);
@@ -438,10 +465,18 @@ public class HomeActivity extends AppCompatActivity {
 
     private void loadCustomIntoWallpaper(File file, boolean animate) {
         executor.execute(() -> {
-            Bitmap bmp = PhoneRemoteServer.decodeScaledBitmap(file.getAbsolutePath(), 1920);
+            Bitmap bmp = PhoneRemoteServer.decodeScaledBitmap(file.getAbsolutePath(), 1280);
             handler.post(() -> {
-                if (bmp == null) return;
+                if (bmp == null) {
+                    lastShownCustomPath = null;
+                    lastShownResId = wallpapers[0];
+                    resetWallpaperTransform();
+                    ivWallpaper.setImageResource(lastShownResId);
+                    return;
+                }
+                lastShownCustomPath = file.getAbsolutePath();
                 if (!animate) {
+                    resetWallpaperTransform();
                     ivWallpaper.setImageBitmap(bmp);
                     return;
                 }
@@ -475,14 +510,25 @@ public class HomeActivity extends AppCompatActivity {
         }
 
         if (!pickCustom) {
-            animateWallpaperSwap(() -> ivWallpaper.setImageResource(wallpapers[chosenIdx]), mode);
+            final int resId = wallpapers[chosenIdx];
+            animateWallpaperSwap(() -> {
+                lastShownCustomPath = null;
+                lastShownResId = resId;
+                ivWallpaper.setImageResource(resId);
+            }, mode);
         } else {
             File target = custom.get(chosenIdx);
             executor.execute(() -> {
-                Bitmap bmp = PhoneRemoteServer.decodeScaledBitmap(target.getAbsolutePath(), 1920);
+                Bitmap bmp = PhoneRemoteServer.decodeScaledBitmap(target.getAbsolutePath(), 1280);
                 handler.post(() -> animateWallpaperSwap(() -> {
-                    if (bmp != null) ivWallpaper.setImageBitmap(bmp);
-                    else ivWallpaper.setImageResource(wallpapers[0]);
+                    if (bmp != null) {
+                        lastShownCustomPath = target.getAbsolutePath();
+                        ivWallpaper.setImageBitmap(bmp);
+                    } else {
+                        lastShownCustomPath = null;
+                        lastShownResId = wallpapers[0];
+                        ivWallpaper.setImageResource(lastShownResId);
+                    }
                 }, mode));
             });
         }

@@ -4,51 +4,57 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SH7 · تلفزيونك — واجهة Android TV العربية والألعاب الجماعية</title>
-<meta name="description" content="واجهة عربية فخمة لتلفزيونات Android TV 7+ مع 10 ألعاب جماعية بالذكاء الاصطناعي، أذان وإقامة، إذاعات القرآن، ونتائج المباريات — تثبيت وضبط تلقائي بأمر واحد.">
+<meta name="description" content="واجهة عربية فخمة بالثيم الأسود OLED لتلفزيونات Android TV 7+ مع 10 ألعاب جماعية بالذكاء الاصطناعي، أذان وإقامة، إذاعات القرآن، تحديث تلقائي OTA ونسخ احتياطي.">
 <style>
-:root{--bg:#060b16;--card:#0e1729;--stroke:#1e293b;--accent:#38bdf8;--gold:#fbbf24;--green:#34d399;--text:#f8fafc;--muted:#94a3b8}
+:root{--bg:#040508;--card:#0b0e14;--card2:#111621;--stroke:#232a36;--accent:#f8fafc;--gold:#fbbf24;--green:#34d399;--text:#f8fafc;--muted:#9ca3af}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(circle at top,#0f2347 0%,var(--bg) 55%);color:var(--text);line-height:1.7}
-.wrap{max-width:1100px;margin:0 auto;padding:24px 18px 70px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:radial-gradient(circle at top,#141824 0%,var(--bg) 52%);color:var(--text);line-height:1.75}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 18px 76px}
 nav{display:flex;justify-content:space-between;align-items:center;padding:12px 0 28px;flex-wrap:wrap;gap:12px}
 .logo{font-size:24px;font-weight:900;color:var(--gold);text-decoration:none;display:flex;align-items:center;gap:10px}
-.nav-links{display:flex;gap:12px;flex-wrap:wrap}
-.nav-links a{color:var(--text);text-decoration:none;background:#111d33;border:1px solid var(--stroke);padding:8px 16px;border-radius:12px;font-size:14px;font-weight:700;transition:.2s}
-.nav-links a:hover{border-color:var(--accent);color:var(--accent)}
-.hero{text-align:center;padding:24px 0 36px}
-.pill{display:inline-block;background:#0c2d48;color:var(--accent);border:1px solid #38bdf855;padding:6px 16px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:14px}
+.nav-links{display:flex;gap:10px;flex-wrap:wrap}
+.nav-links a{color:var(--text);text-decoration:none;background:var(--card);border:1px solid var(--stroke);padding:8px 16px;border-radius:12px;font-size:14px;font-weight:700;transition:.2s}
+.nav-links a:hover{border-color:var(--gold);color:var(--gold)}
+.hero{text-align:center;padding:20px 0 36px}
+.pill{display:inline-block;background:#111621;color:var(--gold);border:1px solid #fbbf2444;padding:6px 16px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:14px}
 h1{font-size:clamp(30px,5vw,52px);margin:0 0 14px;line-height:1.25}
-h1 span{background:linear-gradient(90deg,#38bdf8,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.lead{color:var(--muted);font-size:18px;max-width:760px;margin:0 auto 28px}
+h1 span{background:linear-gradient(90deg,#f8fafc,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.lead{color:var(--muted);font-size:18px;max-width:780px;margin:0 auto 28px}
 .cta-row{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:32px}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:14px 26px;border-radius:14px;font-size:16px;font-weight:800;text-decoration:none;cursor:pointer;border:none;transition:.2s}
-.btn-primary{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;box-shadow:0 8px 24px #0284c744}
+.btn-primary{background:linear-gradient(135deg,#f59e0b,#d97706);color:#05070b;box-shadow:0 8px 24px #f59e0b33}
 .btn-primary:hover{transform:translateY(-2px)}
-.btn-green{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 8px 24px #10b98144}
+.btn-green{background:linear-gradient(135deg,#059669,#10b981);color:#fff;box-shadow:0 8px 24px #10b98133}
 .btn-green:hover{transform:translateY(-2px)}
-.btn-outline{background:#111d33;color:#fff;border:1px solid #334155}
-.hero-img{width:100%;border-radius:22px;border:2px solid #38bdf844;box-shadow:0 24px 60px #000000aa}
-.section{margin-top:54px}
+.btn-outline{background:var(--card);color:#fff;border:1px solid var(--stroke)}
+.btn-outline:hover{border-color:var(--gold)}
+.hero-img{width:100%;border-radius:22px;border:1px solid #ffffff26;box-shadow:0 28px 70px #000000cc}
+.section{margin-top:60px}
 .sec-title{font-size:28px;margin:0 0 10px;color:var(--gold);text-align:center}
 .sec-sub{color:var(--muted);text-align:center;margin:0 0 26px}
-.install-box{background:var(--card);border:1px solid #38bdf844;border-radius:20px;padding:24px;margin-bottom:20px}
+.install-box{background:var(--card);border:1px solid #fbbf2433;border-radius:20px;padding:24px;margin-bottom:20px}
 .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-.tab{background:#16233a;color:var(--muted);border:1px solid var(--stroke);padding:10px 18px;border-radius:12px;font-weight:700;cursor:pointer}
-.tab.act{background:#1d4ed8;color:#fff;border-color:#60a5fa}
-.code-wrap{position:relative;background:#050912;border:1px solid #334155;border-radius:14px;padding:16px 18px;direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:15px;color:#7dd3fc;overflow-x:auto}
-.copy-btn{position:absolute;top:10px;right:10px;background:#0ea5e9;color:#020617;border:none;border-radius:10px;padding:7px 14px;font-weight:800;cursor:pointer;font-size:13px}
+.tab{background:var(--card2);color:var(--muted);border:1px solid var(--stroke);padding:10px 18px;border-radius:12px;font-weight:700;cursor:pointer}
+.tab.act{background:var(--gold);color:#05070b;border-color:var(--gold)}
+.code-wrap{position:relative;background:#020305;border:1px solid var(--stroke);border-radius:14px;padding:16px 18px;direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:15px;color:#fde68a;overflow-x:auto}
+.copy-btn{position:absolute;top:10px;right:10px;background:var(--gold);color:#05070b;border:none;border-radius:10px;padding:7px 14px;font-weight:800;cursor:pointer;font-size:13px}
 .prompt-box{direction:rtl;text-align:right;font-family:inherit;color:#fef08a;font-size:16px;padding-left:90px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px}
-.card{background:var(--card);border:1px solid var(--stroke);border-radius:18px;padding:20px;transition:.2s}
-.card:hover{border-color:#38bdf877;transform:translateY(-2px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--stroke);border-radius:18px;padding:22px;transition:.2s}
+.card:hover{border-color:#fbbf2466;transform:translateY(-2px)}
 .card h3{margin:0 0 8px;font-size:19px;color:#fff}
-.card p{margin:0;color:var(--muted);font-size:14.5px}
-.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px}
+.card p,.card li{margin:0;color:var(--muted);font-size:14.5px}
+.card ul{padding-right:18px;margin:8px 0 0}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
 .shot{background:var(--card);border:1px solid var(--stroke);border-radius:18px;overflow:hidden}
 .shot img{width:100%;display:block}
-.shot div{padding:12px 16px;font-weight:700;color:#e2e8f0;font-size:14px;text-align:center}
-footer{margin-top:64px;text-align:center;color:var(--muted);font-size:14px;border-top:1px solid var(--stroke);padding-top:24px}
-footer a{color:var(--accent);text-decoration:none}
+.shot div{padding:12px 16px;font-weight:700;color:#e5e7eb;font-size:14px;text-align:center}
+.guide-list{display:grid;gap:14px}
+.guide-item{background:var(--card);border:1px solid var(--stroke);border-right:4px solid var(--gold);border-radius:14px;padding:18px 20px}
+.guide-item h3{margin:0 0 6px;font-size:18px;color:var(--gold)}
+.guide-item p{margin:0;color:#d1d5db;font-size:15px}
+footer{margin-top:68px;text-align:center;color:var(--muted);font-size:14px;border-top:1px solid var(--stroke);padding-top:24px}
+footer a{color:var(--gold);text-decoration:none}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#065f46;color:#fff;border:1px solid #34d399;padding:10px 22px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99}
 </style>
 </head>
@@ -60,26 +66,27 @@ footer a{color:var(--accent);text-decoration:none}
     <div class="nav-links">
       <a href="#install">التثبيت التلقائي</a>
       <a href="#features">المميزات</a>
-      <a href="#screens">صور من التلفزيون</a>
+      <a href="#guide">شرح النظام</a>
+      <a href="#screens">لقطات OLED</a>
       <a href="https://github.com/ksa1350/SH7" target="_blank">GitHub</a>
     </div>
   </nav>
 
   <section class="hero">
-    <div class="pill">🚀 الإصدار v7.1.0 — يعمل على Android TV 7.0+ حتى رام 1GB</div>
+    <div class="pill">🚀 الإصدار v7.1.1 — الثيم الأسود OLED • يعمل على Android TV 7.0+ حتى رام 1GB</div>
     <h1>حوّل تلفزيونك إلى <span>تلفزيونك الذكي SH7</span></h1>
-    <p class="lead">واجهة عربية راقية، 10 ألعاب عائلية جماعية بالذكاء الاصطناعي والجوال، أذان وإقامة حقيقية، إذاعات القرآن بالخلفية، نتائج ومواعيد ناديك، وتثبيت وضبط تلقائي بالكامل!</p>
+    <p class="lead">واجهة عربية فخمة، 10 ألعاب عائلية جماعية بالذكاء الاصطناعي والجوال، أذان وإقامة حقيقية بدون إنترنت، إذاعات القرآن بالخلفية، تحديث تلقائي OTA ونسخ احتياطي، وتثبيت تلقائي بالكامل!</p>
     <div class="cta-row">
       <a class="btn btn-green" href="https://github.com/ksa1350/SH7/releases/latest/download/SH7.apk">⬇️ تحميل SH7.apk مباشرة</a>
       <a class="btn btn-primary" href="#install">⚡ التثبيت التلقائي بأمر واحد</a>
       <a class="btn btn-outline" href="https://github.com/ksa1350/SH7" target="_blank">⭐ عرض المستودع على GitHub</a>
     </div>
-    <img class="hero-img" src="screens/home.png" alt="واجهة تلفزيونك الرئيسية SH7">
+    <img class="hero-img" src="screens/home.png" alt="واجهة SH7 الرئيسية بالثيم الأسود OLED">
   </section>
 
   <section id="install" class="section">
     <h2 class="sec-title">⚡ التثبيت والضبط التلقائي للتلفزيون</h2>
-    <p class="sec-sub">فعّل «تصحيح USB» في خيارات المطوّر بالتلفزيون، ثم شغّل أمراً واحداً — المثبّت يكتشف التلفزيون تلقائياً ويضبط كل شيء!</p>
+    <p class="sec-sub">فعّل «تصحيح USB» في خيارات المطوّر بالتلفزيون، ثم شغّل أمراً واحداً — المثبّت يكتشف التلفزيون تلقائياً ويأخذ نسخة احتياطية ويضبط كل شيء!</p>
 
     <div class="install-box">
       <div class="tabs">
@@ -118,22 +125,34 @@ footer a{color:var(--accent);text-decoration:none}
       <div class="card"><h3>🎮 10 ألعاب عائلية + ذكاء اصطناعي</h3><p>الأسرع، أعلام وعواصم، الكلمة المفقودة، صح أم خطأ، الرياضيات، واحد مو معنا (بنظام الأدوار)، خمس خانات (بتحكيم Groq AI)، أسرع زر، بدون كلام، وخمّن الكلمة — حتى 30 جولة، بالجوال أو بالريموت!</p></div>
       <div class="card"><h3>🕌 أذان وإقامة حقيقية + إذاعات القرآن</h3><p>3 مؤذنين وإقامة بصوت بشري تعمل بدون إنترنت، مواقيت صلاة متجددة تلقائياً، وإذاعات القرآن الكريم التي تستمر بالعمل في الخلفية عند العودة للرئيسية.</p></div>
       <div class="card"><h3>⚽ فريقك الرياضي والبث المباشر</h3><p>يعرض تلقائياً آخر نتيجة رسمية وموعد المباراة القادمة بتوقيت السعودية، ويظهر زر «📺 البث المباشر» تلقائياً وقت المباراة فقط!</p></div>
-      <div class="card"><h3>🎨 11 ثيم و4 أشكال ورفع صورك</h3><p>ألوان هادئة ونيون وأسود OLED مع معاينة حية، وإمكانية رفع صورك من الجوال لتظهر فوراً كخلفيات للشاشة الرئيسية وشاشة التوقف.</p></div>
-      <div class="card"><h3>📱 لوحة تحكم شاملة من الجوال</h3><p>تحكّم بالتلفزيون والريموت والمظهر والأذان والألعاب ومفتاح الذكاء الاصطناعي مباشرة من متصفح الجوال بدون تثبيت أي تطبيق.</p></div>
-      <div class="card"><h3>⚡ خفيف وسريع وضبط تلقائي للهوم</h3><p>يدعم التثبيت كتطبيق نظام على أجهزة الروت أو التثبيت القياسي، مع خدمة زر الهوم لمنع رجوع الواجهة القديمة المزعجة.</p></div>
+      <div class="card"><h3>🎨 11 ثيم و4 أشكال ورفع صورك</h3><p>ثيم أسود سينمائي OLED وألوان هادئة ونيون مع معاينة حية، وإمكانية رفع صورك من الجوال لتظهر فوراً كخلفيات للشاشة الرئيسية.</p></div>
+      <div class="card"><h3>🔄 تحديث تلقائي OTA + نسخ احتياطي</h3><p>زر تحديث مباشر من داخل التلفزيون أو الجوال يفحص أحدث نسخة، يحفظ إعداداتك تلقائياً بملف SH7_backup.json، ويحدّث بدون إعادة تثبيت من الصفر.</p></div>
+      <div class="card"><h3>📱 لوحة تحكم شاملة من الجوال</h3><p>تحكّم بالتلفزيون والريموت والمظهر والأذان والألعاب ومفتاح الذكاء الاصطناعي والنسخ الاحتياطي مباشرة من متصفح الجوال بدون أي تطبيق.</p></div>
+    </div>
+  </section>
+
+  <section id="guide" class="section">
+    <h2 class="sec-title">📖 شرح نظام SH7 بالتفصيل</h2>
+    <p class="sec-sub">كيف يعمل كل جزء في النظام خطوة بخطوة</p>
+    <div class="guide-list">
+      <div class="guide-item"><h3>1. الواجهة الرئيسية الذكية (HomeActivity)</h3><p>تجمع الساعة والتاريخ، الطقس وأسعار الدولار والذهب والبيتكوين، بطاقة الحديث والدعاء الذكي المتغير حسب الوقت، شريط الصلوات الخمس والعد التنازلي، بطاقة ناديك الرياضي، وشريط التطبيقات السريع مع إدارة ذكية للرام تمنع تعليق اليوتيوب.</p></div>
+      <div class="guide-item"><h3>2. الـ 10 ألعاب الجماعية بالباركود أو الريموت</h3><p>عند اختيار أي لعبة يمكنك ضبط عدد اللاعبين والجولات (3 إلى 30) والوقت والصوت، ثم مسح الباركود بكاميرا الجوال للدخول فوراً على رابط /play المحلي، أو اللعب مباشرة بالريموت.</p></div>
+      <div class="guide-item"><h3>3. التلاوة والأذان والإقامة المدمجة</h3><p>أصوات الأذان والإقامة مدمجة داخل التطبيق وتعمل بدون إنترنت، مع جدولة تلقائية لكل صلاة وإيقاف مؤقت للفيديو وقت الأذان، وإذاعات القرآن المباشرة تستمر بالعمل عند الرجوع للرئيسية.</p></div>
+      <div class="guide-item"><h3>4. لوحة التحكم المحلية بالجوال (المنفذ 8765)</h3><p>يعمل السيرفر محلياً داخل التلفزيون نفسه بدون أي سيرفر خارجي؛ تفتح http://&lt;TV_IP&gt;:8765 من جوالك للتحكم بالريموت، رفع الصور، تغيير الثيم، إضافة مفتاح Groq AI، والنسخ الاحتياطي والتحديث.</p></div>
+      <div class="guide-item"><h3>5. التحديث التلقائي والنسخ الاحتياطي (OTA &amp; Backup)</h3><p>من الإعدادات ← النظام والأداء (أو من الجوال) تضغط «تحديث SH7» فيأخذ نسخة احتياطية تلقائية ويثبّت آخر إصدار فوق التطبيق مع الحفاظ على كل إعداداتك وخلفياتك.</p></div>
     </div>
   </section>
 
   <section id="screens" class="section">
-    <h2 class="sec-title">📸 لقطات حقيقية من الشاشة</h2>
+    <h2 class="sec-title">📸 لقطات حقيقية من الشاشة (الثيم الأسود OLED)</h2>
     <p class="sec-sub">صور مباشرة من تشغيل SH7 على التلفزيون</p>
     <div class="shots">
+      <div class="shot"><img src="screens/home.png" alt="الشاشة الرئيسية"><div>🏠 الواجهة الرئيسية السريعة (OLED)</div></div>
       <div class="shot"><img src="screens/games.png" alt="صالة الألعاب العشر"><div>🎮 صالة الـ 10 ألعاب الجماعية</div></div>
       <div class="shot"><img src="screens/quiz.png" alt="مسابقة تفاعلية"><div>🏆 شاشة المسابقة والنتائج المباشرة</div></div>
-      <div class="shot"><img src="screens/qr.png" alt="غرفة الباركود"><div>📱 دخول اللاعبين بالباركود من الجوال</div></div>
+      <div class="shot"><img src="screens/qr.png" alt="إعداد الغرفة والجولات"><div>⚙️ تخصيص الغرفة والجولات والباركود</div></div>
       <div class="shot"><img src="screens/tilawah.png" alt="التلاوة والأذان"><div>📖 التلاوة والإذاعات والأذان والإقامة</div></div>
-      <div class="shot"><img src="screens/settings.png" alt="الإعدادات والثيمات"><div>⚙️ الإعدادات المتقدمة والمعاينة الحية</div></div>
-      <div class="shot"><img src="screens/home.png" alt="الشاشة الرئيسية"><div>🏠 الواجهة الرئيسية السريعة</div></div>
+      <div class="shot"><img src="screens/settings.png" alt="الإعدادات والثيمات"><div>🎛️ الإعدادات المتقدمة والمعاينة الحية</div></div>
     </div>
   </section>
 
