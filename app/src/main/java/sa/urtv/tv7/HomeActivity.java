@@ -221,6 +221,7 @@ public class HomeActivity extends AppCompatActivity {
         AdhanScheduler.scheduleAll(this);
         fetchLiveTopData();
         fetchAiWidgetsAsync();
+        TelemetryHelper.pingAsync(this, false);
 
         phoneServer = new PhoneRemoteServer(this);
         phoneServer.start();
@@ -388,6 +389,7 @@ public class HomeActivity extends AppCompatActivity {
             lastAppliedCityIdx = curCity;
             if (prevCity != -1) {
                 fetchLiveTopData();
+                TelemetryHelper.pingAsync(this, true);
             }
         }
 
