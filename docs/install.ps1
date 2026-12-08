@@ -55,8 +55,8 @@ if ($sysAdb) {
 Write-Host "[2/6] جاري البحث التلقائي عن التلفزيون على الشبكة أو USB..." -ForegroundColor Yellow
 $targetSerial = ""
 
-$existing = (& $AdbExe devices) -split "`n" | Where-Object { $_ -match "\tdevice\s*$" }
-if ($existing) {
+$existing = @((& $AdbExe devices) -split "`n" | Where-Object { $_ -match "\tdevice\s*$" })
+if ($existing.Count -gt 0) {
     $targetSerial = ($existing[0] -split "\t")[0].Trim()
     Write-Host "      تم العثور على جهاز متصل مسبقاً: $targetSerial ✅" -ForegroundColor Green
 }
