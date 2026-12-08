@@ -114,12 +114,27 @@ if [ "${INSTALLED_PRIV}" -eq 0 ]; then
     adb -s "${TARGET}" install -r -g "${APK_FILE}"
 fi
 
-# 5. Auto-configure settings
-echo "[5/6] جاري ضبط الإعدادات والواجهة الرئيسية وخدمة زر الهوم..."
-adb -s "${TARGET}" shell "settings put secure enabled_accessibility_services sa.urtv.tv7/sa.urtv.tv7.HomeKeyAccessibilityService; settings put secure accessibility_enabled 1" 2>/dev/null || true
+# 5. Disable old stock launchers safely (saving restore list) + set SH7 as sole Home launcher
+echo "[5/6] جاري حفظ ملف استرجاع الواجهة القديمة وتعطيلها وتعيين SH7 كواجهة وحيدة..."
+if adb -s "${TARGET}" shell "pm path sa.urtv.tv7" 2>/dev/null | grep -q "package:"; then
+    OLD_LIST=""
+    for PKG in com.google.android.tvlauncher com.google.android.apps.tv.launcherx com.google.android.leanbacklauncher com.cultraview.launcher.technical.hs551 com.mitv.tvhome com.xiaomi.tv.launcher com.tcl.tv.launcher com.hisense.tv.launcher com.android.tv.launcher; do
+        if adb -s "${TARGET}" shell "pm path ${PKG}" 2>/dev/null | grep -q "package:"; then
+            adb -s "${TARGET}" shell "pm disable-user --user 0 ${PKG}" >/dev/null 2>&1 || true
+            OLD_LIST="${OLD_LIST}${PKG}\n"
+            echo "      تم تعطيل الواجهة القديمة: ${PKG} (قابلة للاسترجاع عبر reset.sh)"
+        fi
+    done
+    if [ -n "${OLD_LIST}" ]; then
+        printf "%b" "${OLD_LIST}" > "${WORK_DIR}/SH7_old_launchers.txt"
+        adb -s "${TARGET}" push "${WORK_DIR}/SH7_old_launchers.txt" /sdcard/SH7_old_launchers.txt >/dev/null 2>&1 || true
+    fi
+fi
 adb -s "${TARGET}" shell "cmd package set-home-activity sa.urtv.tv7/.HomeActivity" 2>/dev/null || true
 adb -s "${TARGET}" shell "appops set sa.urtv.tv7 SYSTEM_ALERT_WINDOW allow" 2>/dev/null || true
 adb -s "${TARGET}" shell "am start -n sa.urtv.tv7/.HomeActivity" >/dev/null
+sleep 2
+adb -s "${TARGET}" shell "settings put secure enabled_accessibility_services sa.urtv.tv7/sa.urtv.tv7.HomeKeyAccessibilityService; settings put secure accessibility_enabled 1" 2>/dev/null || true
 
 TV_IP="$(adb -s "${TARGET}" shell "ip -4 addr show | grep 'inet ' | grep -v '127.0.0.1' | head -n 1 | awk '{print \$2}' | cut -d/ -f1" | tr -d '\r')"
 echo ""

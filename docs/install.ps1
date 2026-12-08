@@ -164,13 +164,57 @@ if (-not $installedPriv) {
     Write-Host "      تم التثبيت القياسي بنجاح ✅" -ForegroundColor Green
 }
 
-# 5. Auto-configure Accessibility, Default Home Launcher & Permissions
-Write-Host "[5/6] جاري ضبط الإعدادات التلقائية (زر الهوم، الصلاحيات، الواجهة الرئيسية)..." -ForegroundColor Yellow
-& $AdbExe -s $targetSerial shell "settings put secure enabled_accessibility_services sa.urtv.tv7/sa.urtv.tv7.HomeKeyAccessibilityService; settings put secure accessibility_enabled 1" 2>$null
+# 5. Disable old stock TV launchers safely (saving restore list) + set SH7 as sole Home launcher
+Write-Host "[5/6] جاري حفظ ملف استرجاع الواجهة القديمة وتعطيلها وتعيين SH7 كواجهة وحيدة..." -ForegroundColor Yellow
+$sh7Check = (& $AdbExe -s $targetSerial shell "pm path sa.urtv.tv7" 2>$null)
+if ($sh7Check -match "package:") {
+    $knownLaunchers = @(
+        "com.google.android.tvlauncher",
+        "com.google.android.apps.tv.launcherx",
+        "com.google.android.leanbacklauncher",
+        "com.cultraview.launcher.technical.hs551",
+        "com.mitv.tvhome",
+        "com.xiaomi.tv.launcher",
+        "com.tcl.tv.launcher",
+        "com.hisense.tv.launcher",
+        "com.android.tv.launcher"
+    )
+    $detected = New-Object System.Collections.Generic.HashSet[string]
+    try {
+        $resolved = (& $AdbExe -s $targetSerial shell "cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | grep 'packageName='" 2>$null)
+        foreach ($line in ($resolved -split "`n")) {
+            if ($line -match "packageName=([^\s\r]+)") {
+                $pkg = $Matches[1].Trim()
+                if ($pkg -and $pkg -ne "sa.urtv.tv7" -and $pkg -ne "android" -and $pkg -notmatch "settings") {
+                    [void]$detected.Add($pkg)
+                }
+            }
+        }
+    } catch {}
+    foreach ($kp in $knownLaunchers) {
+        $hasPkg = (& $AdbExe -s $targetSerial shell "pm path $kp" 2>$null)
+        if ($hasPkg -match "package:") { [void]$detected.Add($kp) }
+    }
+    $disabledList = New-Object System.Collections.Generic.List[string]
+    foreach ($oldPkg in $detected) {
+        & $AdbExe -s $targetSerial shell "pm disable-user --user 0 $oldPkg" 2>$null | Out-Null
+        $disabledList.Add($oldPkg)
+        Write-Host "      تم تعطيل الواجهة القديمة: $oldPkg (قابلة للاسترجاع عبر reset.ps1)" -ForegroundColor DarkYellow
+    }
+    if ($disabledList.Count -gt 0) {
+        $restoreTxt = ($disabledList -join "`n")
+        $localRestore = Join-Path $WorkDir "SH7_old_launchers.txt"
+        [System.IO.File]::WriteAllText($localRestore, $restoreTxt, [System.Text.Encoding]::UTF8)
+        & $AdbExe -s $targetSerial push $localRestore /sdcard/SH7_old_launchers.txt 2>$null | Out-Null
+        Write-Host "      تم حفظ ملف استرجاع الواجهة القديمة: /sdcard/SH7_old_launchers.txt ✅" -ForegroundColor Green
+    }
+}
 & $AdbExe -s $targetSerial shell "cmd package set-home-activity sa.urtv.tv7/.HomeActivity 2>/dev/null || true" 2>$null
 & $AdbExe -s $targetSerial shell "appops set sa.urtv.tv7 SYSTEM_ALERT_WINDOW allow 2>/dev/null || true" 2>$null
 & $AdbExe -s $targetSerial shell "am start -n sa.urtv.tv7/.HomeActivity" | Out-Null
-Start-Sleep -Seconds 3
+Start-Sleep -Seconds 2
+& $AdbExe -s $targetSerial shell "settings put secure enabled_accessibility_services sa.urtv.tv7/sa.urtv.tv7.HomeKeyAccessibilityService; settings put secure accessibility_enabled 1" 2>$null
+Start-Sleep -Seconds 1
 
 # 6. Detect TV IP & Print Control Center URLs
 $tvIp = (& $AdbExe -s $targetSerial shell "ip -4 addr show | grep 'inet ' | grep -v '127.0.0.1' | head -n 1 | awk '{print `$2}' | cut -d/ -f1").Trim()
