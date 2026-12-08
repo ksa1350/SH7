@@ -5,6 +5,19 @@
 # ==============================================================================
 $ErrorActionPreference = "Stop"
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 3072 } catch {
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+}
+
+function Download-FileSafe {
+    param([string]$Url, [string]$OutFile)
+    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    if ($curl) {
+        & $curl.Source -fsSL --retry 3 -o $OutFile $Url
+        if ($LASTEXITCODE -eq 0 -and (Test-Path $OutFile) -and (Get-Item $OutFile).Length -gt 1024) { return }
+    }
+    Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing
+}
 
 $Repo = "ksa1350/SH7"
 $ApkUrl = "https://github.com/$Repo/releases/latest/download/SH7.apk"
@@ -17,7 +30,7 @@ New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "   SH7 v7.1 — المثبّت الذكي التلقائي لتلفزيون Android TV" -ForegroundColor Yellow
+Write-Host "   SH7 v7.3 — المثبّت الذكي التلقائي لتلفزيون Android TV" -ForegroundColor Yellow
 Write-Host "   https://ksa1350.github.io/SH7/" -ForegroundColor DarkCyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host ""
@@ -32,7 +45,7 @@ if ($sysAdb) {
 } else {
     Write-Host "[1/6] جاري تحميل Android Platform-Tools (ADB) تلقائياً..." -ForegroundColor Yellow
     $zip = Join-Path $WorkDir "platform-tools.zip"
-    Invoke-WebRequest -Uri "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile $zip -UseBasicParsing
+    Download-FileSafe -Url "https://dl.google.com/android/repository/platform-tools-latest-windows.zip" -OutFile $zip
     Expand-Archive -Path $zip -DestinationPath $WorkDir -Force
     Remove-Item $zip -Force
     Write-Host "      تم تثبيت ADB بنجاح ✅" -ForegroundColor Green
@@ -117,7 +130,7 @@ Write-Host "      التلفزيون: $model (Android SDK $sdk | Root=$isRoot)" 
 
 # 3. Download latest SH7.apk from GitHub Releases
 Write-Host "[3/6] جاري تحميل أحدث نسخة من SH7.apk..." -ForegroundColor Yellow
-Invoke-WebRequest -Uri $ApkUrl -OutFile $ApkFile -UseBasicParsing
+Download-FileSafe -Url $ApkUrl -OutFile $ApkFile
 $apkSizeMb = [Math]::Round((Get-Item $ApkFile).Length / 1MB, 1)
 Write-Host "      تم التحميل بنجاح ($apkSizeMb MB) ✅" -ForegroundColor Green
 
