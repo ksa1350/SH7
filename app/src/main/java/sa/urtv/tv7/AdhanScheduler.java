@@ -76,10 +76,28 @@ public class AdhanScheduler {
     }
 
     private static void setExactAlarm(AlarmManager am, long whenMs, PendingIntent pi) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, pi);
-        } else {
-            am.setExact(AlarmManager.RTC_WAKEUP, whenMs, pi);
+        try {
+            if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, pi);
+                } else {
+                    am.set(AlarmManager.RTC_WAKEUP, whenMs, pi);
+                }
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, pi);
+            } else {
+                am.setExact(AlarmManager.RTC_WAKEUP, whenMs, pi);
+            }
+        } catch (Throwable t) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, pi);
+                } else {
+                    am.set(AlarmManager.RTC_WAKEUP, whenMs, pi);
+                }
+            } catch (Throwable ignored) { }
         }
     }
 

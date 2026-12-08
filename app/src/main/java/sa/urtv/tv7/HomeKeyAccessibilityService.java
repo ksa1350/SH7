@@ -67,7 +67,14 @@ public class HomeKeyAccessibilityService extends AccessibilityService {
                     }
                 }
             };
-            registerReceiver(homeReceiver, new IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS));
+            try {
+                IntentFilter f = new IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
+                if (android.os.Build.VERSION.SDK_INT >= 33) {
+                    registerReceiver(homeReceiver, f, Context.RECEIVER_EXPORTED);
+                } else {
+                    registerReceiver(homeReceiver, f);
+                }
+            } catch (Throwable ignored) { }
         }
     }
 
