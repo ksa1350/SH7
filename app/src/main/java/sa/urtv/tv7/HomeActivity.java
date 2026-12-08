@@ -665,10 +665,41 @@ public class HomeActivity extends AppCompatActivity {
 
     private boolean isAllowedApp(String pkg) {
         String p = pkg.toLowerCase(Locale.US);
-        if (p.contains("picture") || p.contains("quicksettings")) return false;
-        return p.contains("smarttube")
+        // Hide internal system clutter & stock launchers, but allow all real TV/user apps!
+        if (p.contains("picture")
+                || p.contains("quicksettings")
+                || p.contains("setupwizard")
+                || p.contains("launcher")
+                || p.contains("inputmethod")
+                || p.contains("keyboard")
+                || p.contains("factory")
+                || p.contains("hisilicon.tvui")
+                || p.contains("cultraview.file")
+                || p.contains("cultraview.tv")
+                || p.contains("documentsui")
+                || p.contains("downloads.ui")
+                || p.contains("packageinstaller")
+                || p.contains("stk")
+                || p.equals("com.android.tv.settings")
+                || p.equals("com.android.settings")) {
+            return false;
+        }
+        // Always allow user-installed & popular streaming/TV apps
+        try {
+            android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
+            boolean isSystem = (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
+            if (!isSystem) return true;
+        } catch (Throwable ignored) { }
+        // For system apps, only show useful ones (YouTube, Netflix, Play Store, Chrome, TV Settings, Prime, etc.)
+        return p.contains("youtube")
+                || p.contains("smarttube")
                 || p.contains("teamsmart")
                 || p.contains("netflix")
+                || p.contains("shahid")
+                || p.contains("amazon")
+                || p.contains("primevideo")
+                || p.contains("disney")
+                || p.contains("spotify")
                 || p.contains("airpin")
                 || p.contains("airplay")
                 || p.equals("com.android.vending")
@@ -678,12 +709,15 @@ public class HomeActivity extends AppCompatActivity {
 
     private int priority(String pkg) {
         String p = pkg.toLowerCase(Locale.US);
-        if (p.contains("smarttube") || p.contains("teamsmart")) return 0;
-        if (p.contains("netflix")) return 1;
-        if (p.contains("airpin") || p.contains("airplay")) return 2;
-        if (p.equals("com.android.vending")) return 3;
-        if (p.equals("com.cultraview.hictvsetting")) return 4;
-        return 5;
+        if (p.contains("smarttube") || p.contains("teamsmart") || p.contains("youtube")) return 0;
+        if (p.contains("shahid")) return 1;
+        if (p.contains("netflix")) return 2;
+        if (p.contains("prime") || p.contains("disney") || p.contains("osn") || p.contains("tod")) return 3;
+        if (p.contains("airpin") || p.contains("airplay")) return 4;
+        if (p.contains("downloader")) return 5;
+        if (p.equals("com.android.vending")) return 6;
+        if (p.equals("com.cultraview.hictvsetting")) return 7;
+        return 8;
     }
 
     private void fetchLiveTopData() {
