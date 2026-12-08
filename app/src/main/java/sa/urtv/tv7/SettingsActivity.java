@@ -600,6 +600,27 @@ public class SettingsActivity extends AppCompatActivity {
                     startActivity(new Intent(Settings.ACTION_SETTINGS));
                 }
             });
+            addOption("↩️ استرجاع الواجهة القديمة للتلفزيون", "إعادة تفعيل واجهة المصنع الأصلية بأمان", () -> {
+                Toast.makeText(this, "⏳ جاري استرجاع الواجهة القديمة...", Toast.LENGTH_SHORT).show();
+                new Thread(() -> {
+                    boolean restoredViaRoot = restoreOldLaunchersViaRoot();
+                    runOnUiThread(() -> {
+                        if (restoredViaRoot) {
+                            Toast.makeText(this, "✅ تمت إعادة تفعيل واجهة المصنع الأصلية بنجاح!", Toast.LENGTH_LONG).show();
+                            try {
+                                startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+                            } catch (Exception ignored) { }
+                        } else {
+                            try {
+                                Toast.makeText(this, "اختر واجهة التلفزيون الأصلية (أو استخدم reset.ps1 من الكمبيوتر)", Toast.LENGTH_LONG).show();
+                                startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+                            } catch (Exception e) {
+                                Toast.makeText(this, "لاسترجاع الواجهة المعطّلة عبر ADB شغّل: irm https://ksa1350.github.io/SH7/reset.ps1 | iex", Toast.LENGTH_LONG).show();
+                            }
+                        }
+                    });
+                }).start();
+            });
             addOption("🌐 إعدادات الشبكة والواي فاي", "فتح إعداد الإيثرنت والواي فاي", () -> {
                 try {
                     startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
@@ -1109,6 +1130,19 @@ public class SettingsActivity extends AppCompatActivity {
         b.setBackground(sld);
         b.setOnClickListener(v -> action.run());
         return b;
+    }
+
+    private boolean restoreOldLaunchersViaRoot() {
+        try {
+            StringBuilder cmd = new StringBuilder();
+            cmd.append("SAVED=$(cat /sdcard/SH7_old_launchers.txt 2>/dev/null); ");
+            cmd.append("for P in $SAVED com.google.android.tvlauncher com.google.android.apps.tv.launcherx com.google.android.leanbacklauncher com.cultraview.launcher.technical.hs551 com.mitv.tvhome com.xiaomi.tv.launcher com.tcl.tv.launcher com.hisense.tv.launcher com.android.tv.launcher; do ");
+            cmd.append("pm enable \"$P\" 2>/dev/null || true; done");
+            Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", cmd.toString()});
+            return p.waitFor() == 0;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private boolean isSh7DefaultHome() {
