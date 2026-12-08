@@ -25,13 +25,16 @@ public class PrayerCalculator {
         }
     }
 
-    private static final double LAT = 21.4858;
-    private static final double LON = 39.1925;
     private static final double TZ = 3.0;
 
     public static String todayKey() {
         Calendar cal = Calendar.getInstance();
         return cal.get(Calendar.YEAR) + "-" + (cal.get(Calendar.MONTH) + 1) + "-" + cal.get(Calendar.DAY_OF_MONTH);
+    }
+
+    public static String cacheKey(Context ctx) {
+        int cityIdx = ctx == null ? 0 : Prefs.getCityIndex(ctx);
+        return todayKey() + ":c" + cityIdx;
     }
 
     public static int[] getIqamaWaitArray(Context ctx) {
@@ -44,15 +47,22 @@ public class PrayerCalculator {
 
     public static int[] getTodayMinutes(Context ctx) {
         Calendar cal = Calendar.getInstance();
-        int[] mins = Prefs.getCachedPrayerTimes(ctx, todayKey());
+        int[] mins = Prefs.getCachedPrayerTimes(ctx, cacheKey(ctx));
         if (mins == null || mins[0] < 0) {
-            mins = computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
+            SaudiCities.City city = SaudiCities.current(ctx);
+            mins = computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon);
         }
         return mins;
     }
 
     public static int[] computeAstroFor(Calendar cal) {
-        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
+        SaudiCities.City city = SaudiCities.get(0);
+        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon);
+    }
+
+    public static int[] computeAstroFor(Context ctx, Calendar cal) {
+        SaudiCities.City city = SaudiCities.current(ctx);
+        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon);
     }
 
     public static String[] getFormattedSchedule(Context ctx) {
@@ -195,17 +205,17 @@ public class PrayerCalculator {
         return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
     }
 
-    private static int[] computeAstro(int year, int month, int day) {
-        double jd = julianDay(year, month, day) - LON / 360.0;
+    private static int[] computeAstro(int year, int month, int day, double lat, double lon) {
+        double jd = julianDay(year, month, day) - lon / 360.0;
         double[] sun = sunPosition(jd);
         double decl = sun[0];
         double eqt = sun[1];
 
-        double noon = 12.0 + TZ - LON / 15.0 - eqt;
-        double fajr = noon - hourAngle(18.5, decl) / 15.0;
+        double noon = 12.0 + TZ - lon / 15.0 - eqt;
+        double fajr = noon - hourAngle(18.5, decl, lat) / 15.0;
         double dhuhr = noon + (1.0 / 60.0);
-        double asr = noon + asrHourAngle(decl) / 15.0;
-        double maghrib = noon + hourAngle(0.833, decl) / 15.0;
+        double asr = noon + asrHourAngle(decl, lat) / 15.0;
+        double maghrib = noon + hourAngle(0.833, decl, lat) / 15.0;
         double isha = maghrib + 1.5;
 
         return new int[]{
@@ -256,16 +266,16 @@ public class PrayerCalculator {
         return new double[]{decl, eqt};
     }
 
-    private static double hourAngle(double angleDeg, double declRad) {
-        double latRad = Math.toRadians(LAT);
+    private static double hourAngle(double angleDeg, double declRad, double latDeg) {
+        double latRad = Math.toRadians(latDeg);
         double num = -Math.sin(Math.toRadians(angleDeg)) - Math.sin(latRad) * Math.sin(declRad);
         double den = Math.cos(latRad) * Math.cos(declRad);
         double val = Math.max(-1.0, Math.min(1.0, num / den));
         return Math.toDegrees(Math.acos(val));
     }
 
-    private static double asrHourAngle(double declRad) {
-        double latRad = Math.toRadians(LAT);
+    private static double asrHourAngle(double declRad, double latDeg) {
+        double latRad = Math.toRadians(latDeg);
         double angle = -Math.atan(1.0 / (1.0 + Math.tan(Math.abs(latRad - declRad))));
         double num = Math.sin(angle) - Math.sin(latRad) * Math.sin(declRad);
         double den = Math.cos(latRad) * Math.cos(declRad);

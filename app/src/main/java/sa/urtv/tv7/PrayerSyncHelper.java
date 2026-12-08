@@ -14,35 +14,41 @@ public class PrayerSyncHelper {
     public static String syncFromRelayOrDirect(Context ctx) {
         String weather = null;
         boolean syncedPrayers = false;
+        int cityIdx = Prefs.getCityIndex(ctx);
+        SaudiCities.City city = SaudiCities.get(cityIdx);
 
-        // 1. Primary: fast LAN HTTP relay (bypasses Android 7.0 Let's Encrypt root expiry)
-        try {
-            JSONObject info = new JSONObject(httpGet("http://10.42.0.1:8766/info"));
-            if (info.has("timings")) {
-                JSONObject t = info.getJSONObject("timings");
-                int[] mins = new int[]{
-                        PrayerCalculator.parseHHMM(t.getString("Fajr")),
-                        PrayerCalculator.parseHHMM(t.getString("Dhuhr")),
-                        PrayerCalculator.parseHHMM(t.getString("Asr")),
-                        PrayerCalculator.parseHHMM(t.getString("Maghrib")),
-                        PrayerCalculator.parseHHMM(t.getString("Isha"))
-                };
-                Prefs.cachePrayerTimes(ctx, PrayerCalculator.todayKey(), mins);
-                syncedPrayers = true;
-            }
-            if (info.has("tempC")) {
-                weather = "جدة • " + Math.round(info.getDouble("tempC")) + "°C";
-            }
-            if (info.has("publicUrl")) {
-                String pub = info.optString("publicUrl", "");
-                if (!pub.isEmpty()) Prefs.setPublicBaseUrl(ctx, pub);
-            }
-        } catch (Exception ignored) { }
+        // 1. Primary: fast LAN HTTP relay (only for default Jeddah city)
+        if (cityIdx == 0) {
+            try {
+                JSONObject info = new JSONObject(httpGet("http://10.42.0.1:8766/info"));
+                if (info.has("timings")) {
+                    JSONObject t = info.getJSONObject("timings");
+                    int[] mins = new int[]{
+                            PrayerCalculator.parseHHMM(t.getString("Fajr")),
+                            PrayerCalculator.parseHHMM(t.getString("Dhuhr")),
+                            PrayerCalculator.parseHHMM(t.getString("Asr")),
+                            PrayerCalculator.parseHHMM(t.getString("Maghrib")),
+                            PrayerCalculator.parseHHMM(t.getString("Isha"))
+                    };
+                    Prefs.cachePrayerTimes(ctx, PrayerCalculator.cacheKey(ctx), mins);
+                    syncedPrayers = true;
+                }
+                if (info.has("tempC")) {
+                    weather = city.nameAr + " • " + Math.round(info.getDouble("tempC")) + "°C";
+                }
+                if (info.has("publicUrl")) {
+                    String pub = info.optString("publicUrl", "");
+                    if (!pub.isEmpty()) Prefs.setPublicBaseUrl(ctx, pub);
+                }
+            } catch (Exception ignored) { }
+        }
 
-        // 2. Fallback: direct Aladhan API
+        // 2. Direct Aladhan API using exact Saudi city coordinates (Method 4 = Umm Al-Qura, Makkah)
         if (!syncedPrayers) {
             try {
-                String url = "https://api.aladhan.com/v1/timingsByCity?city=Jeddah&country=Saudi%20Arabia&method=4";
+                String url = String.format(java.util.Locale.US,
+                        "https://api.aladhan.com/v1/timings?latitude=%.4f&longitude=%.4f&method=4",
+                        city.lat, city.lon);
                 JSONObject obj = new JSONObject(httpGet(url));
                 JSONObject t = obj.getJSONObject("data").getJSONObject("timings");
                 int[] mins = new int[]{
@@ -52,7 +58,7 @@ public class PrayerSyncHelper {
                         PrayerCalculator.parseHHMM(t.getString("Maghrib")),
                         PrayerCalculator.parseHHMM(t.getString("Isha"))
                 };
-                Prefs.cachePrayerTimes(ctx, PrayerCalculator.todayKey(), mins);
+                Prefs.cachePrayerTimes(ctx, PrayerCalculator.cacheKey(ctx), mins);
             } catch (Exception ignored) { }
         }
 

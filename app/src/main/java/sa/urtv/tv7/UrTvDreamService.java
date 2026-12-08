@@ -33,7 +33,7 @@ public class UrTvDreamService extends DreamService {
             if (tvSub != null) {
                 PrayerCalculator.PrayerInfo info = PrayerCalculator.calculateToday(UrTvDreamService.this);
                 AdhkarRelaxActivity.Dhikr d = AdhkarRelaxActivity.getDhikrAt(idx);
-                tvSub.setText("🌿 " + d.text + "\nجدة  •  " + info.nextLine);
+                tvSub.setText("🌿 " + d.text + "\n" + SaudiCities.current(UrTvDreamService.this).nameAr + "  •  " + info.nextLine);
             }
             if (dreamBg != null) {
                 java.util.List<File> custom = PhoneRemoteServer.sortedWallpapers(UrTvDreamService.this);

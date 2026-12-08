@@ -47,7 +47,7 @@ public class AdhanScheduler {
         if (nextTrigger == Long.MAX_VALUE) {
             Calendar tmr = (Calendar) cal.clone();
             tmr.add(Calendar.DAY_OF_MONTH, 1);
-            int[] tmrMins = PrayerCalculator.computeAstroFor(tmr);
+            int[] tmrMins = PrayerCalculator.computeAstroFor(app, tmr);
             nextTrigger = minuteOfDayToMs(tmr, tmrMins[0]);
             nextIsAdhan = true;
             nextPrayer = PrayerCalculator.NAMES[0];

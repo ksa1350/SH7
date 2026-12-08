@@ -354,7 +354,18 @@ public class SettingsActivity extends AppCompatActivity {
             });
 
         } else if (currentTab == TAB_ADHAN) {
-            addSectionLabel("🕌 الأذان والمؤذن والتنبيهات");
+            addSectionLabel("🕌 المدينة ومواقيت السعودية والأذان");
+            SaudiCities.City curCity = SaudiCities.current(this);
+            addOption("📍 المدينة (مواقيت السعودية)", curCity.nameAr + " (" + (Prefs.getCityIndex(this) + 1) + "/" + SaudiCities.CITIES.length + ")", () -> {
+                int nextIdx = (Prefs.getCityIndex(this) + 1) % SaudiCities.CITIES.length;
+                Prefs.setCityIndex(this, nextIdx);
+                AdhanScheduler.scheduleAll(this);
+                onSettingChanged();
+                new Thread(() -> {
+                    PrayerSyncHelper.syncFromRelayOrDirect(this);
+                    runOnUiThread(this::renderPreview);
+                }).start();
+            });
             addOption("🕌 الأذان التلقائي في وقته", Prefs.isAdhanSound(this) ? "شغال ✅" : "مقفول ❌", () -> {
                 Prefs.setAdhanSound(this, !Prefs.isAdhanSound(this));
                 AdhanScheduler.scheduleAll(this);

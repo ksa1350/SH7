@@ -91,7 +91,13 @@ public class Prefs {
     public static String getClubTitle(Context c) { return get(c).getString("club_title", "⚽ نادي الاتحاد • جدة"); }
     public static void setClubTitle(Context c, String v) { putStr(c, "club_title", v == null || v.trim().isEmpty() ? "⚽ نادي الاتحاد • جدة" : v.trim()); }
 
-    // Adhan, Iqama & Ramadan
+    // Adhan, Iqama, City & Ramadan
+    public static int getCityIndex(Context c) { return get(c).getInt("saudi_city_idx", 0); }
+    public static void setCityIndex(Context c, int v) {
+        int safe = Math.abs(v) % SaudiCities.CITIES.length;
+        putInt(c, "saudi_city_idx", safe);
+    }
+
     public static boolean isAdhanSound(Context c) { return get(c).getBoolean("adhan_sound", true); }
     public static void setAdhanSound(Context c, boolean v) { putBool(c, "adhan_sound", v); }
 

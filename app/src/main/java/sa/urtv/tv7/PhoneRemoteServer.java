@@ -350,6 +350,11 @@ public class PhoneRemoteServer {
             case "phoneHint": Prefs.setShowPhoneHint(ctx, bv); break;
             case "adhan": Prefs.setAdhanSound(ctx, bv); prayerChanged = true; break;
             case "iqama": Prefs.setIqamaSound(ctx, bv); prayerChanged = true; break;
+            case "city":
+                Prefs.setCityIndex(ctx, Math.max(0, iv));
+                prayerChanged = true;
+                new Thread(() -> PrayerSyncHelper.syncFromRelayOrDirect(ctx)).start();
+                break;
             case "voice": Prefs.setAdhanVoice(ctx, Math.max(0, iv)); break;
             case "vol": Prefs.setAdhanVolume(ctx, iv > 0 ? iv : 100); break;
             case "iqamaMode": Prefs.setIqamaMode(ctx, Math.max(0, iv)); prayerChanged = true; break;
@@ -390,6 +395,8 @@ public class PhoneRemoteServer {
             o.put("clubTitle", Prefs.getClubTitle(ctx));
             o.put("phoneHint", Prefs.showPhoneHint(ctx));
 
+            o.put("city", Prefs.getCityIndex(ctx));
+            o.put("cityName", SaudiCities.current(ctx).nameAr);
             o.put("adhan", Prefs.isAdhanSound(ctx));
             o.put("iqama", Prefs.isIqamaSound(ctx));
             o.put("voice", Prefs.getAdhanVoice(ctx));
@@ -575,6 +582,14 @@ public class PhoneRemoteServer {
         if (i != null) { i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); ctx.startActivity(i); }
     }
 
+    private static String buildCityOptionsHtml() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < SaudiCities.CITIES.length; i++) {
+            sb.append("<option value='").append(i).append("'>").append(SaudiCities.CITIES[i].nameAr).append("</option>");
+        }
+        return sb.toString();
+    }
+
     private String buildControlCenterHtml() {
         return "<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='utf-8'>"
                 + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -663,6 +678,8 @@ public class PhoneRemoteServer {
                 + "<button class='btn green' onclick=\"adhanAct('play')\">▶️ تجربة الأذان</button>"
                 + "<button class='btn gold' onclick=\"adhanAct('iqama')\">🕌 تجربة الإقامة</button>"
                 + "<button class='btn red' onclick=\"adhanAct('stop')\">⏹️ إيقاف</button></div>"
+                + "<div class='row'><span>📍 المدينة (مواقيت السعودية)</span><select id='s_city' onchange=\"setp('city',this.value)\">"
+                + buildCityOptionsHtml() + "</select></div>"
                 + "<div class='row'><span>المؤذن</span><select id='s_voc' onchange=\"setp('voice',this.value)\"><option value='0'>الحرم (رمضان سعد)</option><option value='1'>الحرم (نايف فيده)</option><option value='2'>الشيخ ناصر القطامي</option></select></div>"
                 + "<div class='row'><span>مستوى صوت الأذان</span><select id='s_vol' onchange=\"setp('vol',this.value)\"><option value='50'>50%</option><option value='75'>75%</option><option value='90'>90%</option><option value='100'>100%</option></select></div>"
                 + "<div class='row'><span>الأذان التلقائي</span><button id='t_adh' class='tog' onclick=\"tog('adhan')\"></button></div>"
@@ -733,7 +750,7 @@ public class PhoneRemoteServer {
                 + "setTog('t_c24',d.clock24);setTog('t_sec',d.seconds);setTog('t_had',d.hadith);setTog('t_mkt',d.markets);setTog('t_clb',d.club);"
                 + "setTog('t_adh',d.adhan);setTog('t_iqm',d.iqama);setTog('t_pre',d.preAdhan);setTog('t_ram',d.ramadan);setTog('t_pm',d.pauseMedia);setTog('t_gsfx',d.defSfx);"
                 + "document.getElementById('s_csz').value=d.clockSize;document.getElementById('s_tr').value=d.trans;document.getElementById('s_src').value=d.source;"
-                + "document.getElementById('s_dim').value=d.dimmer;document.getElementById('s_int').value=d.interval;document.getElementById('s_voc').value=d.voice;"
+                + "document.getElementById('s_dim').value=d.dimmer;document.getElementById('s_int').value=d.interval;document.getElementById('s_voc').value=d.voice;if(document.getElementById('s_city'))document.getElementById('s_city').value=d.city||0;"
                 + "document.getElementById('s_vol').value=d.vol;document.getElementById('s_iqm').value=d.iqamaMode;document.getElementById('s_stay').value=d.staySec;document.getElementById('s_gtm').value=d.defTime;"
                 + "document.getElementById('pcnt').innerText=d.photoCount;document.getElementById('srv').value=d.customUrl||'';"
                 + "document.getElementById('clurl').value=d.clubLiveUrl||'';"

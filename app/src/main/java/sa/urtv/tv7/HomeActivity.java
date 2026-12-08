@@ -103,6 +103,7 @@ public class HomeActivity extends AppCompatActivity {
     private int lastAppliedPrefVer = -1;
     private int lastAppliedUploadVer = -1;
     private int lastAppliedWallSrc = -1;
+    private int lastAppliedCityIdx = -1;
     private String lastShownCustomPath = null;
     private int lastShownResId = R.drawable.bg_alula;
     private int verseIdx = 0;
@@ -372,12 +373,22 @@ public class HomeActivity extends AppCompatActivity {
 
         if (tvPhoneUrl != null) {
             tvPhoneUrl.setVisibility(View.VISIBLE);
+            String cityName = SaudiCities.current(this).nameAr;
             if (Prefs.showPhoneHint(this)) {
-                tvPhoneUrl.setText("بتوقيت جدة  •  📱 " + Prefs.effectiveBaseUrl(this));
+                tvPhoneUrl.setText("بتوقيت " + cityName + "  •  📱 " + Prefs.effectiveBaseUrl(this));
             } else {
-                tvPhoneUrl.setText("بتوقيت جدة");
+                tvPhoneUrl.setText("بتوقيت " + cityName);
             }
             tvPhoneUrl.setTextColor(0xFF94A3B8);
+        }
+
+        int curCity = Prefs.getCityIndex(this);
+        if (lastAppliedCityIdx != curCity) {
+            int prevCity = lastAppliedCityIdx;
+            lastAppliedCityIdx = curCity;
+            if (prevCity != -1) {
+                fetchLiveTopData();
+            }
         }
 
         int curSrc = Prefs.getWallSource(this);
@@ -578,7 +589,7 @@ public class HomeActivity extends AppCompatActivity {
         SimpleDateFormat tf = new SimpleDateFormat(pattern, new Locale("ar"));
         SimpleDateFormat df = new SimpleDateFormat("EEEE، d MMMM yyyy", new Locale("ar"));
         tvClock.setText(tf.format(now));
-        tvDate.setText("جدة • " + df.format(now));
+        tvDate.setText(SaudiCities.current(this).nameAr + " • " + df.format(now));
 
         PrayerCalculator.PrayerInfo info = PrayerCalculator.calculateToday(this);
         tvNextPrayer.setText(info.nextLine);
@@ -687,10 +698,11 @@ public class HomeActivity extends AppCompatActivity {
                 tvMarkets.setText(combined);
                 if (tvPhoneUrl != null) {
                     tvPhoneUrl.setVisibility(View.VISIBLE);
+                    String cityName = SaudiCities.current(this).nameAr;
                     if (Prefs.showPhoneHint(this)) {
-                        tvPhoneUrl.setText("بتوقيت جدة  •  📱 " + Prefs.effectiveBaseUrl(this));
+                        tvPhoneUrl.setText("بتوقيت " + cityName + "  •  📱 " + Prefs.effectiveBaseUrl(this));
                     } else {
-                        tvPhoneUrl.setText("بتوقيت جدة");
+                        tvPhoneUrl.setText("بتوقيت " + cityName);
                     }
                 }
                 updateClockAndPrayers();
@@ -699,13 +711,16 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private String fetchWeather() {
+        SaudiCities.City city = SaudiCities.current(this);
         try {
-            String url = "https://api.open-meteo.com/v1/forecast?latitude=21.4858&longitude=39.1925&current_weather=true";
+            String url = String.format(Locale.US,
+                    "https://api.open-meteo.com/v1/forecast?latitude=%.4f&longitude=%.4f&current_weather=true",
+                    city.lat, city.lon);
             JSONObject obj = new JSONObject(httpGet(url));
             double temp = obj.getJSONObject("current_weather").getDouble("temperature");
-            return String.format(Locale.US, "جدة • %.0f°C", temp);
+            return String.format(Locale.US, "%s • %.0f°C", city.nameAr, temp);
         } catch (Exception e) {
-            return "جدة • متصل";
+            return city.nameAr + " • متصل";
         }
     }
 
