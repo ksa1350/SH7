@@ -211,6 +211,9 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (currentTab == TAB_SYSTEM) {
+            renderOptions(false);
+        }
         handler.removeCallbacks(liveTick);
         handler.post(liveTick);
     }
@@ -535,19 +538,46 @@ public class SettingsActivity extends AppCompatActivity {
                 Toast.makeText(this, ok ? "✅ تم استعادة الإعدادات بنجاح!" : "⚠️ لا توجد نسخة احتياطية محفوظة بعد", Toast.LENGTH_LONG).show();
                 if (ok) onSettingChanged();
             });
-            addOption("🏠 تعيين SH7 كواجهة رئيسية", "اختيار SH7 كشاشة التلفزيون الافتراضية", () -> {
-                Toast.makeText(this, "اختر SH7 ثم اضغط «دوماً» لتعيينه كواجهة رئيسية", Toast.LENGTH_LONG).show();
-                try {
-                    startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
-                } catch (Exception e1) {
-                    try {
-                        Intent home = new Intent(Intent.ACTION_MAIN);
-                        home.addCategory(Intent.CATEGORY_HOME);
-                        startActivity(Intent.createChooser(home, "اختر SH7 كواجهة رئيسية"));
-                    } catch (Exception e2) {
-                        startActivity(new Intent(Settings.ACTION_SETTINGS));
-                    }
+            boolean isDefHome = isSh7DefaultHome();
+            addOption("🏠 تعيين SH7 كواجهة رئيسية",
+                    isDefHome ? "✅ SH7 هي الواجهة الرئيسية حالياً" : "اضغط لتعيين SH7 كواجهة التلفزيون الافتراضية", () -> {
+                if (isSh7DefaultHome()) {
+                    Toast.makeText(this, "✅ SH7 معيّنة بالفعل كواجهة رئيسية لتلفزيونك!", Toast.LENGTH_LONG).show();
+                    renderOptions(false);
+                    return;
                 }
+                // Try Android 10+ RoleManager first (modern Google TV / Android TV)
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    try {
+                        android.app.role.RoleManager rm = (android.app.role.RoleManager) getSystemService(ROLE_SERVICE);
+                        if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
+                                && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
+                            startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), 901);
+                            return;
+                        }
+                    } catch (Throwable ignored) { }
+                }
+                // Check how many HOME launchers exist on the device
+                Intent homeIntent = new Intent(Intent.ACTION_MAIN);
+                homeIntent.addCategory(Intent.CATEGORY_HOME);
+                List<android.content.pm.ResolveInfo> homes = getPackageManager().queryIntentActivities(homeIntent, 0);
+                if (homes != null && homes.size() > 1) {
+                    try {
+                        Toast.makeText(this, "اختر SH7 ثم اضغط «دوماً» لتعيينه كواجهة رئيسية", Toast.LENGTH_LONG).show();
+                        startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+                        return;
+                    } catch (Exception ignored) { }
+                }
+                // Fallback: try root set-home-activity or explain Home Key service
+                try {
+                    Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "cmd package set-home-activity sa.urtv.tv7/.HomeActivity"});
+                    if (p.waitFor() == 0) {
+                        Toast.makeText(this, "✅ تم تعيين SH7 كواجهة رئيسية بنجاح!", Toast.LENGTH_LONG).show();
+                        renderOptions(false);
+                        return;
+                    }
+                } catch (Throwable ignored) { }
+                Toast.makeText(this, "💡 على هذا التلفزيون فعّل «زر الهوم لنظام SH7» أدناه لتعمل كواجهة رئيسية", Toast.LENGTH_LONG).show();
             });
             boolean homeKeyOn = isHomeKeyServiceEnabled();
             addOption("🎮 تفعيل زر الهوم لنظام SH7",
@@ -1070,10 +1100,40 @@ public class SettingsActivity extends AppCompatActivity {
         return b;
     }
 
+    private boolean isSh7DefaultHome() {
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            android.content.pm.ResolveInfo ri = getPackageManager().resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
+            if (ri != null && ri.activityInfo != null && getPackageName().equals(ri.activityInfo.packageName)) {
+                return true;
+            }
+            List<android.content.pm.ResolveInfo> all = getPackageManager().queryIntentActivities(home, 0);
+            if (all != null && all.size() == 1 && getPackageName().equals(all.get(0).activityInfo.packageName)) {
+                return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
     private boolean isHomeKeyServiceEnabled() {
+        if (HomeKeyAccessibilityService.isConnected()) return true;
+        try {
+            android.view.accessibility.AccessibilityManager am =
+                    (android.view.accessibility.AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+            if (am != null) {
+                List<android.accessibilityservice.AccessibilityServiceInfo> list =
+                        am.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK);
+                if (list != null) {
+                    for (android.accessibilityservice.AccessibilityServiceInfo info : list) {
+                        if (info.getId() != null && info.getId().contains(getPackageName())) return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) { }
         try {
             String enabled = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            return enabled != null && enabled.contains("HomeKeyAccessibilityService");
+            return enabled != null && (enabled.contains("HomeKeyAccessibilityService") || enabled.contains(getPackageName()));
         } catch (Throwable t) {
             return false;
         }
