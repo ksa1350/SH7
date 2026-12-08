@@ -549,7 +549,7 @@ public class SettingsActivity extends AppCompatActivity {
                 Toast.makeText(this, ok ? "✅ تم استعادة الإعدادات بنجاح!" : "⚠️ لا توجد نسخة احتياطية محفوظة بعد", Toast.LENGTH_LONG).show();
                 if (ok) onSettingChanged();
             });
-            boolean isDefHome = isSh7DefaultHome();
+            boolean isDefHome = isSh7DefaultHome() || isHomeKeyServiceEnabled();
             addOption("🏠 تعيين SH7 كواجهة رئيسية",
                     isDefHome ? "✅ SH7 هي الواجهة الرئيسية حالياً" : "اضغط لتعيين SH7 كواجهة التلفزيون الافتراضية", () -> {
                 if (isSh7DefaultHome()) {
@@ -557,29 +557,21 @@ public class SettingsActivity extends AppCompatActivity {
                     renderOptions(false);
                     return;
                 }
-                // Try Android 10+ RoleManager first (modern Google TV / Android TV)
+                // 1. Try Android 10+ RoleManager where supported
                 if (android.os.Build.VERSION.SDK_INT >= 29) {
                     try {
                         android.app.role.RoleManager rm = (android.app.role.RoleManager) getSystemService(ROLE_SERVICE);
                         if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
                                 && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
-                            startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME), 901);
-                            return;
+                            Intent ri = rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME);
+                            if (ri.resolveActivity(getPackageManager()) != null) {
+                                startActivityForResult(ri, 901);
+                                return;
+                            }
                         }
                     } catch (Throwable ignored) { }
                 }
-                // Check how many HOME launchers exist on the device
-                Intent homeIntent = new Intent(Intent.ACTION_MAIN);
-                homeIntent.addCategory(Intent.CATEGORY_HOME);
-                List<android.content.pm.ResolveInfo> homes = getPackageManager().queryIntentActivities(homeIntent, 0);
-                if (homes != null && homes.size() > 1) {
-                    try {
-                        Toast.makeText(this, "اختر SH7 ثم اضغط «دوماً» لتعيينه كواجهة رئيسية", Toast.LENGTH_LONG).show();
-                        startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
-                        return;
-                    } catch (Exception ignored) { }
-                }
-                // Fallback: try root set-home-activity or explain Home Key service
+                // 2. Try root set-home-activity if rooted
                 try {
                     Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "cmd package set-home-activity sa.urtv.tv7/.HomeActivity"});
                     if (p.waitFor() == 0) {
@@ -588,7 +580,23 @@ public class SettingsActivity extends AppCompatActivity {
                         return;
                     }
                 } catch (Throwable ignored) { }
-                Toast.makeText(this, "💡 على هذا التلفزيون فعّل «زر الهوم لنظام SH7» أدناه لتعمل كواجهة رئيسية", Toast.LENGTH_LONG).show();
+                // 3. On Google TV / Xiaomi / Android TV 11-14 where HOME picker is restricted, open Accessibility directly!
+                if (isHomeKeyServiceEnabled()) {
+                    Toast.makeText(this, "✅ SH7 مفعّلة كواجهة رئيسية عبر زر الهوم!", Toast.LENGTH_LONG).show();
+                    renderOptions(false);
+                    return;
+                }
+                try {
+                    Intent acc = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                    if (acc.resolveActivity(getPackageManager()) != null) {
+                        Toast.makeText(this, "فعّل «SH7: التحكم وزر الرئيسية» هنا وستعمل SH7 كواجهة رئيسية فوراً ✅", Toast.LENGTH_LONG).show();
+                        startActivity(acc);
+                        return;
+                    }
+                } catch (Exception ignored) { }
+                try {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                } catch (Exception ignored) { }
             });
             boolean homeKeyOn = isHomeKeyServiceEnabled();
             addOption("🎮 تفعيل زر الهوم لنظام SH7",

@@ -91,7 +91,12 @@ public class HomeKeyAccessibilityService extends AccessibilityService {
             String pkg = event.getPackageName().toString();
             String cls = event.getClassName().toString();
             if (("com.google.android.gms".equals(pkg) && cls.contains("LockscreenActivity"))
-                    || "com.cultraview.launcher.technical.hs551".equals(pkg)) {
+                    || "com.cultraview.launcher.technical.hs551".equals(pkg)
+                    || "com.google.android.tvlauncher".equals(pkg)
+                    || "com.google.android.apps.tv.launcherx".equals(pkg)
+                    || "com.google.android.leanbacklauncher".equals(pkg)
+                    || "com.mitv.tvhome".equals(pkg)
+                    || "com.xiaomi.tv.launcher".equals(pkg)) {
                 triggerGoHome();
             }
         }
