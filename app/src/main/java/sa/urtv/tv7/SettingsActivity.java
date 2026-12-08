@@ -535,6 +535,30 @@ public class SettingsActivity extends AppCompatActivity {
                 Toast.makeText(this, ok ? "✅ تم استعادة الإعدادات بنجاح!" : "⚠️ لا توجد نسخة احتياطية محفوظة بعد", Toast.LENGTH_LONG).show();
                 if (ok) onSettingChanged();
             });
+            addOption("🏠 تعيين SH7 كواجهة رئيسية", "اختيار SH7 كشاشة التلفزيون الافتراضية", () -> {
+                Toast.makeText(this, "اختر SH7 ثم اضغط «دوماً» لتعيينه كواجهة رئيسية", Toast.LENGTH_LONG).show();
+                try {
+                    startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+                } catch (Exception e1) {
+                    try {
+                        Intent home = new Intent(Intent.ACTION_MAIN);
+                        home.addCategory(Intent.CATEGORY_HOME);
+                        startActivity(Intent.createChooser(home, "اختر SH7 كواجهة رئيسية"));
+                    } catch (Exception e2) {
+                        startActivity(new Intent(Settings.ACTION_SETTINGS));
+                    }
+                }
+            });
+            boolean homeKeyOn = isHomeKeyServiceEnabled();
+            addOption("🎮 تفعيل زر الهوم لنظام SH7",
+                    homeKeyOn ? "✅ مفعّل حالياً" : "غير مفعّل — اضغط لتفعيله بدون كمبيوتر", () -> {
+                Toast.makeText(this, "اختر «SH7: التحكم وزر الرئيسية» ثم فعّله", Toast.LENGTH_LONG).show();
+                try {
+                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                } catch (Exception e) {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                }
+            });
             addOption("🌐 إعدادات الشبكة والواي فاي", "فتح إعداد الإيثرنت والواي فاي", () -> {
                 try {
                     startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
@@ -1044,5 +1068,14 @@ public class SettingsActivity extends AppCompatActivity {
         b.setBackground(sld);
         b.setOnClickListener(v -> action.run());
         return b;
+    }
+
+    private boolean isHomeKeyServiceEnabled() {
+        try {
+            String enabled = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            return enabled != null && enabled.contains("HomeKeyAccessibilityService");
+        } catch (Throwable t) {
+            return false;
+        }
     }
 }
