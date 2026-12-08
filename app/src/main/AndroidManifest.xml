@@ -58,6 +58,21 @@
             android:exported="false"
             android:screenOrientation="landscape" />
 
+        <activity
+            android:name=".AdhkarRelaxActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="sa.urtv.tv7.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <service
             android:name=".HomeKeyAccessibilityService"
             android:exported="true"

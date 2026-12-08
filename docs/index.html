@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SH7 · تلفزيونك — واجهة Android TV العربية والألعاب الجماعية</title>
-<meta name="description" content="واجهة عربية فخمة بالثيم الأسود OLED لتلفزيونات Android TV 7+ مع 10 ألعاب جماعية بالذكاء الاصطناعي، أذان وإقامة، إذاعات القرآن، تحديث تلقائي OTA ونسخ احتياطي.">
+<title>SH7 · تلفزيونك — واجهة Android TV العربية، شاشة الأذكار، والألعاب الجماعية</title>
+<meta name="description" content="تثبيت مباشر عبر Downloader بدون كمبيوتر! واجهة عربية فخمة بالثيم الأسود OLED، شاشة أذكار واسترخاء، 10 ألعاب جماعية بالذكاء الاصطناعي، أذان وإقامة، وتحديث تلقائي OTA.">
 <style>
 :root{--bg:#040508;--card:#0b0e14;--card2:#111621;--stroke:#232a36;--accent:#f8fafc;--gold:#fbbf24;--green:#34d399;--text:#f8fafc;--muted:#9ca3af}
 *{box-sizing:border-box}
@@ -19,7 +19,7 @@ nav{display:flex;justify-content:space-between;align-items:center;padding:12px 0
 .pill{display:inline-block;background:#111621;color:var(--gold);border:1px solid #fbbf2444;padding:6px 16px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:14px}
 h1{font-size:clamp(30px,5vw,52px);margin:0 0 14px;line-height:1.25}
 h1 span{background:linear-gradient(90deg,#f8fafc,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.lead{color:var(--muted);font-size:18px;max-width:780px;margin:0 auto 28px}
+.lead{color:var(--muted);font-size:18px;max-width:800px;margin:0 auto 28px}
 .cta-row{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-bottom:32px}
 .btn{display:inline-flex;align-items:center;gap:8px;padding:14px 26px;border-radius:14px;font-size:16px;font-weight:800;text-decoration:none;cursor:pointer;border:none;transition:.2s}
 .btn-primary{background:linear-gradient(135deg,#f59e0b,#d97706);color:#05070b;box-shadow:0 8px 24px #f59e0b33}
@@ -36,15 +36,16 @@ h1 span{background:linear-gradient(90deg,#f8fafc,#fbbf24);-webkit-background-cli
 .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
 .tab{background:var(--card2);color:var(--muted);border:1px solid var(--stroke);padding:10px 18px;border-radius:12px;font-weight:700;cursor:pointer}
 .tab.act{background:var(--gold);color:#05070b;border-color:var(--gold)}
-.code-wrap{position:relative;background:#020305;border:1px solid var(--stroke);border-radius:14px;padding:16px 18px;direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:15px;color:#fde68a;overflow-x:auto}
+.code-wrap{position:relative;background:#020305;border:1px solid var(--stroke);border-radius:14px;padding:16px 18px;direction:ltr;text-align:left;font-family:Consolas,monospace;font-size:16px;color:#fde68a;overflow-x:auto}
 .copy-btn{position:absolute;top:10px;right:10px;background:var(--gold);color:#05070b;border:none;border-radius:10px;padding:7px 14px;font-weight:800;cursor:pointer;font-size:13px}
 .prompt-box{direction:rtl;text-align:right;font-family:inherit;color:#fef08a;font-size:16px;padding-left:90px}
+.dl-steps{margin-top:14px;color:#d1d5db;font-size:15px;padding-right:20px}
+.dl-steps li{margin-bottom:6px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
 .card{background:var(--card);border:1px solid var(--stroke);border-radius:18px;padding:22px;transition:.2s}
 .card:hover{border-color:#fbbf2466;transform:translateY(-2px)}
 .card h3{margin:0 0 8px;font-size:19px;color:#fff}
-.card p,.card li{margin:0;color:var(--muted);font-size:14.5px}
-.card ul{padding-right:18px;margin:8px 0 0}
+.card p{margin:0;color:var(--muted);font-size:14.5px}
 .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
 .shot{background:var(--card);border:1px solid var(--stroke);border-radius:18px;overflow:hidden}
 .shot img{width:100%;display:block}
@@ -64,39 +65,53 @@ footer a{color:var(--gold);text-decoration:none}
   <nav>
     <a class="logo" href="#">📺 SH7 · تلفزيونك</a>
     <div class="nav-links">
-      <a href="#install">التثبيت التلقائي</a>
+      <a href="#install">التثبيت (Downloader / كمبيوتر)</a>
       <a href="#features">المميزات</a>
-      <a href="#guide">شرح النظام</a>
       <a href="#screens">لقطات OLED</a>
+      <a href="#faq">الأسئلة الشائعة</a>
       <a href="https://github.com/ksa1350/SH7" target="_blank">GitHub</a>
     </div>
   </nav>
 
   <section class="hero">
-    <div class="pill">🚀 الإصدار v7.1.1 — الثيم الأسود OLED • يعمل على Android TV 7.0+ حتى رام 1GB</div>
+    <div class="pill">🚀 الإصدار v7.2.0 — شاشة الأذكار والاسترخاء + تثبيت مباشر عبر Downloader بدون كمبيوتر!</div>
     <h1>حوّل تلفزيونك إلى <span>تلفزيونك الذكي SH7</span></h1>
-    <p class="lead">واجهة عربية فخمة، 10 ألعاب عائلية جماعية بالذكاء الاصطناعي والجوال، أذان وإقامة حقيقية بدون إنترنت، إذاعات القرآن بالخلفية، تحديث تلقائي OTA ونسخ احتياطي، وتثبيت تلقائي بالكامل!</p>
+    <p class="lead">واجهة عربية فخمة بالثيم الأسود OLED، شاشة أذكار مع صور استرخاء طبيعية، 10 ألعاب عائلية جماعية بالذكاء الاصطناعي والجوال، أذان وإقامة حقيقية بدون إنترنت، وتحديث تلقائي بضغطة زر!</p>
     <div class="cta-row">
       <a class="btn btn-green" href="https://github.com/ksa1350/SH7/releases/latest/download/SH7.apk">⬇️ تحميل SH7.apk مباشرة</a>
-      <a class="btn btn-primary" href="#install">⚡ التثبيت التلقائي بأمر واحد</a>
+      <a class="btn btn-primary" href="#install">📺 التثبيت من Downloader بدون كمبيوتر</a>
       <a class="btn btn-outline" href="https://github.com/ksa1350/SH7" target="_blank">⭐ عرض المستودع على GitHub</a>
     </div>
     <img class="hero-img" src="screens/home.png" alt="واجهة SH7 الرئيسية بالثيم الأسود OLED">
   </section>
 
   <section id="install" class="section">
-    <h2 class="sec-title">⚡ التثبيت والضبط التلقائي للتلفزيون</h2>
-    <p class="sec-sub">فعّل «تصحيح USB» في خيارات المطوّر بالتلفزيون، ثم شغّل أمراً واحداً — المثبّت يكتشف التلفزيون تلقائياً ويأخذ نسخة احتياطية ويضبط كل شيء!</p>
+    <h2 class="sec-title">⚡ طرق التثبيت (بدون كمبيوتر أو بالكمبيوتر)</h2>
+    <p class="sec-sub">ثبّته مباشرة من التلفزيون عبر تطبيق Downloader في 30 ثانية — أو عبر الكمبيوتر لضبط زر الهوم تلقائياً!</p>
 
     <div class="install-box">
       <div class="tabs">
-        <button class="tab act" onclick="showTab('win',this)">🪟 ويندوز (PowerShell)</button>
+        <button class="tab act" onclick="showTab('dl',this)">📺 Downloader (بدون كمبيوتر — الأسهل!)</button>
+        <button class="tab" onclick="showTab('win',this)">🪟 ويندوز (PowerShell)</button>
         <button class="tab" onclick="showTab('unix',this)">🐧 لينكس / ماك / Termux</button>
-        <button class="tab" onclick="showTab('ai',this)">🤖 عبر مساعد ذكي (Prompt)</button>
+        <button class="tab" onclick="showTab('ai',this)">🤖 عبر مساعد ذكي</button>
         <button class="tab" onclick="showTab('reset',this)">↩️ استعادة المصنع</button>
       </div>
 
-      <div id="t-win" class="code-wrap">
+      <div id="t-dl">
+        <div class="code-wrap">
+          <button class="copy-btn" onclick="copyTxt('c-dl')">نسخ الرابط</button>
+          <code id="c-dl">ksa1350.github.io/SH7/apk</code>
+        </div>
+        <ol class="dl-steps">
+          <li>افتح تطبيق <b>Downloader</b> على تلفزيونك (متوفر مجاناً في متجر Google Play على التلفزيون).</li>
+          <li>اكتب الرابط المختصر <b><code>ksa1350.github.io/SH7/apk</code></b> في خانة البحث واضغط <b>Go</b>.</li>
+          <li>سيبدأ تحميل <b>SH7.apk</b> تلقائياً — اضغط <b>تثبيت (Install)</b> ثم <b>فتح (Open)</b> واستمتع بدون كمبيوتر ولا روت!</li>
+          <li>مستقبلاً التحديثات تصلك بضغطة زر من داخل التطبيق (<b>الإعدادات ← النظام والأداء ← تحديث SH7</b>).</li>
+        </ol>
+      </div>
+
+      <div id="t-win" class="code-wrap" style="display:none">
         <button class="copy-btn" onclick="copyTxt('c-win')">نسخ</button>
         <code id="c-win">irm https://ksa1350.github.io/SH7/install.ps1 | iex</code>
       </div>
@@ -122,24 +137,12 @@ footer a{color:var(--gold);text-decoration:none}
     <h2 class="sec-title">✨ كل ما تحتاجه في شاشة واحدة</h2>
     <p class="sec-sub">مصمم بعناية للعمل بسلاسة فائقة على شاشات Android TV القديمة والحديثة</p>
     <div class="grid">
-      <div class="card"><h3>🎮 10 ألعاب عائلية + ذكاء اصطناعي</h3><p>الأسرع، أعلام وعواصم، الكلمة المفقودة، صح أم خطأ، الرياضيات، واحد مو معنا (بنظام الأدوار)، خمس خانات (بتحكيم Groq AI)، أسرع زر، بدون كلام، وخمّن الكلمة — حتى 30 جولة، بالجوال أو بالريموت!</p></div>
+      <div class="card"><h3>🌿 شاشة الأذكار والاسترخاء (جديد!)</h3><p>وضع سكون واسترخاء فاخر يعرض صوراً طبيعية هادئة بحركة سينمائية مع أذكار الصباح والمساء والتسبيح تتغير تلقائياً، وإمكانية تشغيل إذاعة القرآن بالخلفية بضغطة OK.</p></div>
+      <div class="card"><h3>🎮 10 ألعاب عائلية + ذكاء اصطناعي</h3><p>الأسرع، أعلام وعواصم، الكلمة المفقودة، صح أم خطأ، الرياضيات، واحد مو معنا (بنظام الأدوار)، خمس خانات (بتحكيم Groq AI)، أسرع زر، بدون كلام، وخمّن الكلمة — حتى 30 جولة!</p></div>
       <div class="card"><h3>🕌 أذان وإقامة حقيقية + إذاعات القرآن</h3><p>3 مؤذنين وإقامة بصوت بشري تعمل بدون إنترنت، مواقيت صلاة متجددة تلقائياً، وإذاعات القرآن الكريم التي تستمر بالعمل في الخلفية عند العودة للرئيسية.</p></div>
       <div class="card"><h3>⚽ فريقك الرياضي والبث المباشر</h3><p>يعرض تلقائياً آخر نتيجة رسمية وموعد المباراة القادمة بتوقيت السعودية، ويظهر زر «📺 البث المباشر» تلقائياً وقت المباراة فقط!</p></div>
-      <div class="card"><h3>🎨 11 ثيم و4 أشكال ورفع صورك</h3><p>ثيم أسود سينمائي OLED وألوان هادئة ونيون مع معاينة حية، وإمكانية رفع صورك من الجوال لتظهر فوراً كخلفيات للشاشة الرئيسية.</p></div>
-      <div class="card"><h3>🔄 تحديث تلقائي OTA + نسخ احتياطي</h3><p>زر تحديث مباشر من داخل التلفزيون أو الجوال يفحص أحدث نسخة، يحفظ إعداداتك تلقائياً بملف SH7_backup.json، ويحدّث بدون إعادة تثبيت من الصفر.</p></div>
-      <div class="card"><h3>📱 لوحة تحكم شاملة من الجوال</h3><p>تحكّم بالتلفزيون والريموت والمظهر والأذان والألعاب ومفتاح الذكاء الاصطناعي والنسخ الاحتياطي مباشرة من متصفح الجوال بدون أي تطبيق.</p></div>
-    </div>
-  </section>
-
-  <section id="guide" class="section">
-    <h2 class="sec-title">📖 شرح نظام SH7 بالتفصيل</h2>
-    <p class="sec-sub">كيف يعمل كل جزء في النظام خطوة بخطوة</p>
-    <div class="guide-list">
-      <div class="guide-item"><h3>1. الواجهة الرئيسية الذكية (HomeActivity)</h3><p>تجمع الساعة والتاريخ، الطقس وأسعار الدولار والذهب والبيتكوين، بطاقة الحديث والدعاء الذكي المتغير حسب الوقت، شريط الصلوات الخمس والعد التنازلي، بطاقة ناديك الرياضي، وشريط التطبيقات السريع مع إدارة ذكية للرام تمنع تعليق اليوتيوب.</p></div>
-      <div class="guide-item"><h3>2. الـ 10 ألعاب الجماعية بالباركود أو الريموت</h3><p>عند اختيار أي لعبة يمكنك ضبط عدد اللاعبين والجولات (3 إلى 30) والوقت والصوت، ثم مسح الباركود بكاميرا الجوال للدخول فوراً على رابط /play المحلي، أو اللعب مباشرة بالريموت.</p></div>
-      <div class="guide-item"><h3>3. التلاوة والأذان والإقامة المدمجة</h3><p>أصوات الأذان والإقامة مدمجة داخل التطبيق وتعمل بدون إنترنت، مع جدولة تلقائية لكل صلاة وإيقاف مؤقت للفيديو وقت الأذان، وإذاعات القرآن المباشرة تستمر بالعمل عند الرجوع للرئيسية.</p></div>
-      <div class="guide-item"><h3>4. لوحة التحكم المحلية بالجوال (المنفذ 8765)</h3><p>يعمل السيرفر محلياً داخل التلفزيون نفسه بدون أي سيرفر خارجي؛ تفتح http://&lt;TV_IP&gt;:8765 من جوالك للتحكم بالريموت، رفع الصور، تغيير الثيم، إضافة مفتاح Groq AI، والنسخ الاحتياطي والتحديث.</p></div>
-      <div class="guide-item"><h3>5. التحديث التلقائي والنسخ الاحتياطي (OTA &amp; Backup)</h3><p>من الإعدادات ← النظام والأداء (أو من الجوال) تضغط «تحديث SH7» فيأخذ نسخة احتياطية تلقائية ويثبّت آخر إصدار فوق التطبيق مع الحفاظ على كل إعداداتك وخلفياتك.</p></div>
+      <div class="card"><h3>🔄 تحديث تلقائي OTA + نسخ احتياطي</h3><p>زر تحديث مباشر من داخل التلفزيون (يدعم Android 7 إلى 14 بدون روت وبروت) يحفظ إعداداتك تلقائياً بملف SH7_backup.json ويحدّث بدون حذف بياناتك.</p></div>
+      <div class="card"><h3>📱 لوحة تحكم شاملة من الجوال</h3><p>تحكّم بالتلفزيون والريموت والمظهر والأذان ورفع صورك الخاصة ومفتاح الذكاء الاصطناعي والنسخ الاحتياطي مباشرة من متصفح الجوال بدون أي تطبيق.</p></div>
     </div>
   </section>
 
@@ -148,11 +151,22 @@ footer a{color:var(--gold);text-decoration:none}
     <p class="sec-sub">صور مباشرة من تشغيل SH7 على التلفزيون</p>
     <div class="shots">
       <div class="shot"><img src="screens/home.png" alt="الشاشة الرئيسية"><div>🏠 الواجهة الرئيسية السريعة (OLED)</div></div>
+      <div class="shot"><img src="screens/adhkar.png" alt="شاشة الأذكار والاسترخاء"><div>🌿 شاشة الأذكار والاسترخاء الهادئة</div></div>
       <div class="shot"><img src="screens/games.png" alt="صالة الألعاب العشر"><div>🎮 صالة الـ 10 ألعاب الجماعية</div></div>
       <div class="shot"><img src="screens/quiz.png" alt="مسابقة تفاعلية"><div>🏆 شاشة المسابقة والنتائج المباشرة</div></div>
-      <div class="shot"><img src="screens/qr.png" alt="إعداد الغرفة والجولات"><div>⚙️ تخصيص الغرفة والجولات والباركود</div></div>
       <div class="shot"><img src="screens/tilawah.png" alt="التلاوة والأذان"><div>📖 التلاوة والإذاعات والأذان والإقامة</div></div>
       <div class="shot"><img src="screens/settings.png" alt="الإعدادات والثيمات"><div>🎛️ الإعدادات المتقدمة والمعاينة الحية</div></div>
+    </div>
+  </section>
+
+  <section id="faq" class="section">
+    <h2 class="sec-title">❓ الأسئلة الشائعة</h2>
+    <p class="sec-sub">إجابات سريعة على أكثر الأسئلة المتكررة</p>
+    <div class="guide-list">
+      <div class="guide-item"><h3>هل يدعم شاشات سامسونج (Samsung) أو إل جي (LG)؟</h3><p>شاشات سامسونج تعمل بنظام <b>Tizen</b> (و LG بنظام <b>WebOS</b>) ولا تدعم تثبيت ملفات APK مباشرة. لكن يمكنك تشغيل <b>SH7</b> عليها بكل سهولة وسلاسة إذا ركّبت أي جهاز <b>Android TV / Google TV</b> مثل: <b>Xiaomi TV Stick</b> أو <b>Mi Box</b> أو <b>Chromecast with Google TV</b> أو <b>Onn Box</b>.</p></div>
+      <div class="guide-item"><h3>ما عندي كمبيوتر، هل أقدر أثبّته من التلفزيون مباشرة؟</h3><p>نعم بكل تأكيد! افتح تطبيق <b>Downloader</b> على تلفزيونك، اكتب <b><code>ksa1350.github.io/SH7/apk</code></b> واضغط Go، وراح ينزل ويتثبّت مباشرة مثل أي تطبيق عادي بدون كمبيوتر وبدون روت.</p></div>
+      <div class="guide-item"><h3>هل التحديثات القادمة تحتاج إعادة تثبيت من جديد؟</h3><p>لا أبداً! من داخل التلفزيون ادخل <b>الإعدادات ← النظام والأداء ← 🔄 تحديث SH7</b>؛ يأخذ نسخة احتياطية تلقائية من إعداداتك ويحمّل آخر نسخة ويثبّتها فوق التطبيق بدون فقدان أي شيء.</p></div>
+      <div class="guide-item"><h3>هل التطبيق آمن ومجاني؟ وهل يتصل بسيرفرات خارجية؟</h3><p>نعم، مجاني ومفتوح المصدر 100% تحت رخصة MIT. السيرفر يعمل محلياً داخل تلفزيونك وشبكة بيتك فقط، وبياناتك وصورك لا تغادر شبكتك أبداً.</p></div>
     </div>
   </section>
 
@@ -163,7 +177,7 @@ footer a{color:var(--gold);text-decoration:none}
 </div>
 <script>
 function showTab(id,btn){
-  ['win','unix','ai','reset'].forEach(k=>document.getElementById('t-'+k).style.display=(k===id?'block':'none'));
+  ['dl','win','unix','ai','reset'].forEach(k=>document.getElementById('t-'+k).style.display=(k===id?'block':'none'));
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('act'));
   btn.classList.add('act');
 }

@@ -82,6 +82,7 @@ public class HomeActivity extends AppCompatActivity {
     private TextView tvPrayer;
     private TextView tvClub;
     private Button btnStopAudio;
+    private Button btnAdhkar;
     private Button btnQuran;
     private Button btnGames;
     private Button btnHdmi;
@@ -177,6 +178,11 @@ public class HomeActivity extends AppCompatActivity {
             PcmAudioEngine.stop();
             syncAudioIndicator();
         });
+
+        btnAdhkar = findViewById(R.id.btnAdhkar);
+        if (btnAdhkar != null) {
+            btnAdhkar.setOnClickListener(v -> startActivity(new Intent(this, AdhkarRelaxActivity.class)));
+        }
 
         btnQuran = findViewById(R.id.btnQuran);
         btnQuran.setOnClickListener(v -> startActivity(new Intent(this, TilawahActivity.class)));
@@ -388,6 +394,7 @@ public class HomeActivity extends AppCompatActivity {
         }
 
         styleTopButton(btnStopAudio, p, 0xFFFCA5A5);
+        styleTopButton(btnAdhkar, p, 0xFF86EFAC);
         styleTopButton(btnQuran, p, 0xFF34D399);
         styleTopButton(btnGames, p, 0xFFA7F3D0);
         styleTopButton(btnHdmi, p, p.accent);

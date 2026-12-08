@@ -32,7 +32,8 @@ public class UrTvDreamService extends DreamService {
             }
             if (tvSub != null) {
                 PrayerCalculator.PrayerInfo info = PrayerCalculator.calculateToday(UrTvDreamService.this);
-                tvSub.setText("جدة  •  " + info.nextLine);
+                AdhkarRelaxActivity.Dhikr d = AdhkarRelaxActivity.getDhikrAt(idx);
+                tvSub.setText("🌿 " + d.text + "\nجدة  •  " + info.nextLine);
             }
             if (dreamBg != null) {
                 java.util.List<File> custom = PhoneRemoteServer.sortedWallpapers(UrTvDreamService.this);
@@ -42,7 +43,7 @@ public class UrTvDreamService extends DreamService {
                     idx = (idx + 1) % tot;
                     if (src == 2 || idx >= bgs.length) {
                         File f = custom.get(src == 2 ? idx : (idx - bgs.length));
-                        Bitmap bmp = PhoneRemoteServer.decodeScaledBitmap(f.getAbsolutePath(), 1920);
+                        Bitmap bmp = PhoneRemoteServer.decodeScaledBitmap(f.getAbsolutePath(), 1280);
                         if (bmp != null) dreamBg.setImageBitmap(bmp);
                         else dreamBg.setImageResource(bgs[0]);
                     } else {

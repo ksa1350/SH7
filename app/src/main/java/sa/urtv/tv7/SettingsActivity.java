@@ -518,6 +518,8 @@ public class SettingsActivity extends AppCompatActivity {
                             Toast.makeText(this, "✅ تم تحديث SH7 إلى " + info.tag + " بنجاح!", Toast.LENGTH_LONG).show();
                         } else if ("OK_INSTALLER".equals(res)) {
                             Toast.makeText(this, "📦 اختر «تثبيت» لإكمال التحديث بدون فقدان إعداداتك", Toast.LENGTH_LONG).show();
+                        } else if ("NEED_INSTALL_PERM".equals(res)) {
+                            Toast.makeText(this, "🔓 فعّل خيار «السماح من هذا المصدر» لـ SH7 ثم اضغط تحديث مرة أخرى", Toast.LENGTH_LONG).show();
                         } else {
                             Toast.makeText(this, "⚠️ " + res, Toast.LENGTH_LONG).show();
                         }
