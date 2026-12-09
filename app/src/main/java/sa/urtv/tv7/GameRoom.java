@@ -267,6 +267,20 @@ public class GameRoom {
         deck.clear();
         if (!"math".equals(bankName)) {
             deck.addAll(QuestionBank.buildFreshDeck(appCtx, bankName, quizCategory, Math.max(maxRounds + 2, 16)));
+            final String fBank = bankName;
+            final String fCat = quizCategory;
+            final int fCount = Math.min(6, Math.max(3, maxRounds - 1));
+            new Thread(() -> {
+                List<Question> aiQs = AiHelper.generateAiQuestions(appCtx, fBank, fCat, fCount);
+                if (aiQs != null && !aiQs.isEmpty()) {
+                    synchronized (GameRoom.class) {
+                        if ("quiz".equals(mode) && fBank.equals(quizBankName)) {
+                            int insertAt = Math.min(deckIdx + 1, deck.size());
+                            deck.addAll(insertAt, aiQs);
+                        }
+                    }
+                }
+            }).start();
         }
         deckIdx = 0;
         mode = "quiz";

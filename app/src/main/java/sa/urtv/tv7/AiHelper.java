@@ -322,6 +322,62 @@ public class AiHelper {
         return "";
     }
 
+    public static java.util.List<GameRoom.Question> generateAiQuestions(
+            Context ctx, String bankName, String category, int count) {
+        java.util.List<GameRoom.Question> out = new java.util.ArrayList<>();
+        if (ctx == null || "math".equals(bankName)) return out;
+        try {
+            boolean isTf = "tf".equals(bankName);
+            String desc;
+            if (isTf) {
+                desc = "عبارات صح أم خطأ ثقافية وعامة ممتعة بالعربية";
+            } else if ("proverb".equals(bankName)) {
+                desc = "أمثال عربية وخليجية أصيلة ناقصة كلمة واحدة مع فراغ (_____)";
+            } else if ("flags".equals(bankName)) {
+                desc = "أسئلة عن عواصم ودول عربية وعالمية";
+            } else {
+                desc = "أسئلة مسابقات ثقافية سعودية وعربية ورياضية ودينية وعلمية ممتعة (" + QuestionBank.categoryTitle(category) + ")";
+            }
+            String sys = "أنت مؤلف أسئلة مسابقات تلفزيونية عربية. أعد JSON فقط بدون أي شرح أو نص إضافي.";
+            String usr = isTf
+                    ? ("أنشئ " + count + " أسئلة " + desc + " بصيغة JSON: {\"items\":[{\"q\":\"العبارة\",\"ans\":0}]} حيث ans=0 يعني صح و ans=1 يعني خطأ.")
+                    : ("أنشئ " + count + " أسئلة " + desc + " بصيغة JSON: {\"items\":[{\"q\":\"السؤال\",\"opts\":[\"خيار1\",\"خيار2\",\"خيار3\",\"خيار4\"],\"ans\":0}]} حيث ans رقم الإجابة الصحيحة (0 إلى 3).");
+            String reply = chat(ctx, sys, usr, 780);
+            if (reply.isEmpty()) return out;
+            int s = reply.indexOf('{');
+            int e = reply.lastIndexOf('}');
+            if (s < 0 || e <= s) return out;
+            JSONObject obj = new JSONObject(reply.substring(s, e + 1));
+            JSONArray items = obj.optJSONArray("items");
+            if (items == null) return out;
+            String vis = isTf ? "tf" : ("proverb".equals(bankName) ? "proverb" : ("flags".equals(bankName) ? "geo" : "saudi"));
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject it = items.optJSONObject(i);
+                if (it == null) continue;
+                String q = it.optString("q", "").trim();
+                if (q.length() < 6) continue;
+                int ans = it.optInt("ans", 0);
+                if (isTf) {
+                    if (ans < 0 || ans > 1) ans = 0;
+                    out.add(new GameRoom.Question(q, new String[]{"صح ✅", "خطأ ❌"}, ans, vis));
+                } else {
+                    JSONArray oa = it.optJSONArray("opts");
+                    if (oa == null || oa.length() < 4) continue;
+                    String[] opts = new String[]{
+                            oa.optString(0, "").trim(),
+                            oa.optString(1, "").trim(),
+                            oa.optString(2, "").trim(),
+                            oa.optString(3, "").trim()
+                    };
+                    if (opts[0].isEmpty() || opts[1].isEmpty() || opts[2].isEmpty() || opts[3].isEmpty()) continue;
+                    if (ans < 0 || ans > 3) ans = 0;
+                    out.add(new GameRoom.Question("✨ " + q, opts, ans, vis));
+                }
+            }
+        } catch (Throwable ignored) { }
+        return out;
+    }
+
     private static String httpGet(String urlStr) {
         try {
             HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();

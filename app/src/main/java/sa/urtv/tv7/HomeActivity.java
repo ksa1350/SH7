@@ -576,9 +576,9 @@ public class HomeActivity extends AppCompatActivity {
             ivWallpaper.setTranslationX(0f);
             ivWallpaper.setScaleX(1f);
             ivWallpaper.setScaleY(1f);
-            ivWallpaper.animate().alpha(0.25f).setDuration(350).withEndAction(() -> {
+            ivWallpaper.animate().alpha(0.68f).setDuration(300).withEndAction(() -> {
                 swap.run();
-                ivWallpaper.animate().alpha(1f).setDuration(450).start();
+                ivWallpaper.animate().alpha(1f).setDuration(420).start();
             }).start();
         }
     }

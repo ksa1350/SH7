@@ -81,7 +81,7 @@ public class HomeKeyAccessibilityService extends AccessibilityService {
     private void triggerGoHome() {
         if (HomeActivity.isForeground) return;
         long now = System.currentTimeMillis();
-        if (now - lastRedirectMs < 900L) return;
+        if (now - lastRedirectMs < 1800L) return;
         lastRedirectMs = now;
         main.post(() -> goHome(this));
     }
@@ -97,13 +97,19 @@ public class HomeKeyAccessibilityService extends AccessibilityService {
         if (event.getPackageName() != null && event.getClassName() != null) {
             String pkg = event.getPackageName().toString();
             String cls = event.getClassName().toString();
-            if (("com.google.android.gms".equals(pkg) && cls.contains("LockscreenActivity"))
-                    || "com.cultraview.launcher.technical.hs551".equals(pkg)
+            // Never fight with our own app screens or Android system dialogs/volume/overlays!
+            if (getPackageName().equals(pkg) || cls.contains("Dialog") || cls.contains("Toast") || cls.contains("Popup") || cls.contains("Volume")) {
+                return;
+            }
+            boolean isStockLauncherPkg = "com.cultraview.launcher.technical.hs551".equals(pkg)
                     || "com.google.android.tvlauncher".equals(pkg)
                     || "com.google.android.apps.tv.launcherx".equals(pkg)
                     || "com.google.android.leanbacklauncher".equals(pkg)
                     || "com.mitv.tvhome".equals(pkg)
-                    || "com.xiaomi.tv.launcher".equals(pkg)) {
+                    || "com.xiaomi.tv.launcher".equals(pkg);
+            boolean isMainActivity = cls.contains("MainActivity") || cls.contains("Launcher") || cls.contains("HomeActivity");
+            if (("com.google.android.gms".equals(pkg) && cls.contains("LockscreenActivity"))
+                    || (isStockLauncherPkg && isMainActivity)) {
                 triggerGoHome();
             }
         }
