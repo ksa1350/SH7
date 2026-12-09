@@ -550,53 +550,9 @@ public class SettingsActivity extends AppCompatActivity {
                 if (ok) onSettingChanged();
             });
             boolean isDefHome = isSh7DefaultHome() || isHomeKeyServiceEnabled();
-            addOption("🏠 تعيين SH7 كواجهة رئيسية",
-                    isDefHome ? "✅ SH7 هي الواجهة الرئيسية حالياً" : "اضغط لتعيين SH7 كواجهة التلفزيون الافتراضية", () -> {
-                if (isSh7DefaultHome()) {
-                    Toast.makeText(this, "✅ SH7 معيّنة بالفعل كواجهة رئيسية لتلفزيونك!", Toast.LENGTH_LONG).show();
-                    renderOptions(false);
-                    return;
-                }
-                // 1. Try Android 10+ RoleManager where supported
-                if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    try {
-                        android.app.role.RoleManager rm = (android.app.role.RoleManager) getSystemService(ROLE_SERVICE);
-                        if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
-                                && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
-                            Intent ri = rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME);
-                            if (ri.resolveActivity(getPackageManager()) != null) {
-                                startActivityForResult(ri, 901);
-                                return;
-                            }
-                        }
-                    } catch (Throwable ignored) { }
-                }
-                // 2. Try root set-home-activity if rooted
-                try {
-                    Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "cmd package set-home-activity sa.urtv.tv7/.HomeActivity"});
-                    if (p.waitFor() == 0) {
-                        Toast.makeText(this, "✅ تم تعيين SH7 كواجهة رئيسية بنجاح!", Toast.LENGTH_LONG).show();
-                        renderOptions(false);
-                        return;
-                    }
-                } catch (Throwable ignored) { }
-                // 3. On Google TV / Xiaomi / Android TV 11-14 where HOME picker is restricted, open Accessibility directly!
-                if (isHomeKeyServiceEnabled()) {
-                    Toast.makeText(this, "✅ SH7 مفعّلة كواجهة رئيسية عبر زر الهوم!", Toast.LENGTH_LONG).show();
-                    renderOptions(false);
-                    return;
-                }
-                try {
-                    Intent acc = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                    if (acc.resolveActivity(getPackageManager()) != null) {
-                        Toast.makeText(this, "فعّل «SH7: التحكم وزر الرئيسية» هنا وستعمل SH7 كواجهة رئيسية فوراً ✅", Toast.LENGTH_LONG).show();
-                        startActivity(acc);
-                        return;
-                    }
-                } catch (Exception ignored) { }
-                try {
-                    startActivity(new Intent(Settings.ACTION_SETTINGS));
-                } catch (Exception ignored) { }
+            addOption("🏠 تعيين SH7 كواجهة رئيسية (معالج التفعيل)",
+                    isDefHome ? "✅ SH7 هي الواجهة الرئيسية حالياً" : "اضغط لفتح معالج التفعيل السهل خطوة بخطوة", () -> {
+                showLauncherSetupWizard();
             });
             boolean homeKeyOn = isHomeKeyServiceEnabled();
             addOption("🎮 تفعيل زر الهوم لنظام SH7",
@@ -1138,6 +1094,64 @@ public class SettingsActivity extends AppCompatActivity {
         b.setBackground(sld);
         b.setOnClickListener(v -> action.run());
         return b;
+    }
+
+    private void showLauncherSetupWizard() {
+        String[] choices = {
+                "⚡ 1. تفعيل تلقائي (اختيار الواجهة الافتراضية)",
+                "🔓 2. لأندرويد 13 و 14: فتح «السماح بالإعدادات المحظورة»",
+                "🎮 3. لأجهزة شاومي و Google TV: فتح «إمكانية الوصول» لتفعيل زر الهوم"
+        };
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("🏠 معالج تعيين SH7 كواجهة رئيسية")
+                .setItems(choices, (dlg, which) -> {
+                    if (which == 0) {
+                        if (isSh7DefaultHome()) {
+                            Toast.makeText(this, "✅ SH7 هي الواجهة الرئيسية بالفعل!", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        if (android.os.Build.VERSION.SDK_INT >= 29) {
+                            try {
+                                android.app.role.RoleManager rm = (android.app.role.RoleManager) getSystemService(ROLE_SERVICE);
+                                if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
+                                        && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
+                                    Intent ri = rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME);
+                                    if (ri.resolveActivity(getPackageManager()) != null) {
+                                        startActivityForResult(ri, 901);
+                                        return;
+                                    }
+                                }
+                            } catch (Throwable ignored) { }
+                        }
+                        try {
+                            Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "cmd package set-home-activity sa.urtv.tv7/.HomeActivity"});
+                            if (p.waitFor() == 0) {
+                                Toast.makeText(this, "✅ تم تعيين SH7 كواجهة رئيسية بنجاح!", Toast.LENGTH_LONG).show();
+                                renderOptions(false);
+                                return;
+                            }
+                        } catch (Throwable ignored) { }
+                        Toast.makeText(this, "هذا التلفزيون يقيّد اختيار الواجهة — اختر الخطوة 2 ثم 3 لتفعيلها فوراً!", Toast.LENGTH_LONG).show();
+                    } else if (which == 1) {
+                        Toast.makeText(this, "انزل للأسفل واضغط «السماح بالإعدادات المحظورة» ثم ارجع للخطوة 3", Toast.LENGTH_LONG).show();
+                        try {
+                            Intent appInfo = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    android.net.Uri.parse("package:" + getPackageName()));
+                            startActivity(appInfo);
+                        } catch (Exception e) {
+                            startActivity(new Intent(Settings.ACTION_SETTINGS));
+                        }
+                    } else if (which == 2) {
+                        Toast.makeText(this, "اختر «SH7: التحكم وزر الرئيسية» وقم بتفعيله ✅", Toast.LENGTH_LONG).show();
+                        try {
+                            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                        } catch (Exception e) {
+                            startActivity(new Intent(Settings.ACTION_SETTINGS));
+                        }
+                    }
+                })
+                .setNegativeButton("إغلاق", null)
+                .show();
     }
 
     private boolean restoreOldLaunchersViaRoot() {

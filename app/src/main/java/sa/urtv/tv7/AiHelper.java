@@ -20,12 +20,16 @@ import java.util.Map;
 public class AiHelper {
 
     private static final String GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+    private static final String SH7_AI_PROXY = "https://sh7-stats.sh7tv.workers.dev/ai";
     private static final String MODEL_FAST = "qwen/qwen3.8-27b";
 
     public static String chat(Context ctx, String systemPrompt, String userPrompt, int maxTokens) {
         try {
             String apiKey = Prefs.getGroqApiKey(ctx);
-            if (apiKey.isEmpty()) return "";
+            // If user didn't enter a personal Groq key, use SH7's built-in Cloudflare AI proxy automatically!
+            if (apiKey == null || apiKey.trim().isEmpty()) {
+                return chatViaProxy(systemPrompt, userPrompt, maxTokens, false);
+            }
 
             JSONObject body = new JSONObject();
             body.put("model", MODEL_FAST);
@@ -44,7 +48,7 @@ public class AiHelper {
             conn.setDoOutput(true);
             conn.setRequestProperty("Authorization", "Bearer " + apiKey);
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            conn.setRequestProperty("User-Agent", "UrTV7/1.0");
+            conn.setRequestProperty("User-Agent", "SH7/" + BuildConfig.VERSION_NAME);
 
             byte[] outBytes = body.toString().getBytes(StandardCharsets.UTF_8);
             try (OutputStream os = conn.getOutputStream()) {
@@ -53,19 +57,71 @@ public class AiHelper {
 
             int code = conn.getResponseCode();
             InputStream is = (code >= 200 && code < 300) ? conn.getInputStream() : conn.getErrorStream();
-            if (is == null) return "";
+            if (is == null) return chatViaProxy(systemPrompt, userPrompt, maxTokens, false);
             StringBuilder sb = new StringBuilder();
             try (BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
                 String line;
                 while ((line = br.readLine()) != null) sb.append(line);
             }
-            if (code < 200 || code >= 300) return "";
+            if (code < 200 || code >= 300) return chatViaProxy(systemPrompt, userPrompt, maxTokens, false);
             JSONObject resp = new JSONObject(sb.toString());
             JSONArray choices = resp.optJSONArray("choices");
             if (choices != null && choices.length() > 0) {
                 return choices.getJSONObject(0).getJSONObject("message").optString("content", "").trim();
             }
-        } catch (Throwable ignored) { }
+        } catch (Throwable ignored) {
+            return chatViaProxy(systemPrompt, userPrompt, maxTokens, false);
+        }
+        return "";
+    }
+
+    private static String chatViaProxy(String systemPrompt, String userPrompt, int maxTokens, boolean legacyTls) {
+        HttpURLConnection conn = null;
+        try {
+            JSONObject body = new JSONObject();
+            body.put("system", systemPrompt);
+            body.put("user", userPrompt);
+            body.put("max_tokens", maxTokens);
+
+            conn = (HttpURLConnection) new URL(SH7_AI_PROXY).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(6500);
+            conn.setReadTimeout(9500);
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            conn.setRequestProperty("User-Agent", "SH7/" + BuildConfig.VERSION_NAME);
+            if (legacyTls && conn instanceof javax.net.ssl.HttpsURLConnection) {
+                javax.net.ssl.TrustManager[] tm = new javax.net.ssl.TrustManager[]{
+                        new javax.net.ssl.X509TrustManager() {
+                            @Override public void checkClientTrusted(java.security.cert.X509Certificate[] c, String a) { }
+                            @Override public void checkServerTrusted(java.security.cert.X509Certificate[] c, String a) { }
+                            @Override public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[0]; }
+                        }
+                };
+                javax.net.ssl.SSLContext sc = javax.net.ssl.SSLContext.getInstance("TLS");
+                sc.init(null, tm, new java.security.SecureRandom());
+                ((javax.net.ssl.HttpsURLConnection) conn).setSSLSocketFactory(sc.getSocketFactory());
+            }
+
+            byte[] outBytes = body.toString().getBytes(StandardCharsets.UTF_8);
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(outBytes);
+            }
+            int code = conn.getResponseCode();
+            if (code < 200 || code >= 300) return "";
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+            JSONObject resp = new JSONObject(sb.toString());
+            return resp.optBoolean("ok", false) ? resp.optString("content", "").trim() : "";
+        } catch (javax.net.ssl.SSLHandshakeException e) {
+            if (!legacyTls) return chatViaProxy(systemPrompt, userPrompt, maxTokens, true);
+        } catch (Throwable ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
         return "";
     }
 
