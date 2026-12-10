@@ -189,10 +189,6 @@ public class PcmAudioEngine {
         new Thread(() -> {
             AudioTrack track = null;
             try {
-                AudioManager am = (AudioManager) appCtx.getSystemService(Context.AUDIO_SERVICE);
-                if (am != null) {
-                    am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
-                }
                 int sr = 48000;
                 double[] freqs;
                 int noteMs;
@@ -259,10 +255,6 @@ public class PcmAudioEngine {
             AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
             if (am != null) {
                 am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
-                am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0);
-                if (am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) {
-                    am.setStreamVolume(AudioManager.STREAM_MUSIC, 35, 0);
-                }
             }
         } catch (Exception ignored) { }
     }
