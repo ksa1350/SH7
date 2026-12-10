@@ -156,6 +156,7 @@ public class HomeActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         android.util.Log.i("UrTV7", "HomeActivity onCreate instance=" + System.identityHashCode(this));
         setContentView(R.layout.activity_home);
 

@@ -167,6 +167,7 @@ public class GamesActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         GameRoom.loadDefaults(this);
 
         FrameLayout root = new FrameLayout(this);

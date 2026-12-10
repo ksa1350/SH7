@@ -43,6 +43,7 @@ public class TilawahActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
 
         UiTheme.Palette p = UiTheme.palette(this);
         LinearLayout root = new LinearLayout(this);

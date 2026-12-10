@@ -124,6 +124,7 @@ public class AdhkarRelaxActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         // Auto-select morning or evening category softly if preferred, default 0 (All) starting at time-appropriate dhikr

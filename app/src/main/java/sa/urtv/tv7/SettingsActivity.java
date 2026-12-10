@@ -106,6 +106,7 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         lastSeenPrefVer = Prefs.getVersion(this);
 
         rootBg = new LinearLayout(this);
