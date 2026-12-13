@@ -373,15 +373,23 @@ public class SettingsActivity extends AppCompatActivity {
         } else if (currentTab == TAB_ADHAN) {
             addSectionLabel("🕌 المدينة ومواقيت السعودية والأذان");
             SaudiCities.City curCity = SaudiCities.current(this);
-            addOption("📍 المدينة والدولة (" + SaudiCities.CITIES.length + " مدينة عربية)", curCity.nameAr + " (" + (Prefs.getCityIndex(this) + 1) + "/" + SaudiCities.CITIES.length + ")", () -> {
-                int nextIdx = (Prefs.getCityIndex(this) + 1) % SaudiCities.CITIES.length;
-                Prefs.setCityIndex(this, nextIdx);
-                AdhanScheduler.scheduleAll(this);
-                onSettingChanged();
-                new Thread(() -> {
-                    PrayerSyncHelper.syncFromRelayOrDirect(this);
-                    runOnUiThread(this::renderPreview);
-                }).start();
+            addOption("📍 المدينة والدولة (" + SaudiCities.CITIES.length + " مدينة عربية)", curCity.nameAr, () -> {
+                String[] cityNames = SaudiCities.namesAr();
+                int curIdx = Prefs.getCityIndex(this);
+                new android.app.AlertDialog.Builder(this)
+                        .setTitle("📍 اختر مدينتك (السعودية والدول العربية)")
+                        .setSingleChoiceItems(cityNames, curIdx, (dlg, which) -> {
+                            Prefs.setCityIndex(this, which);
+                            AdhanScheduler.scheduleAll(this);
+                            dlg.dismiss();
+                            onSettingChanged();
+                            new Thread(() -> {
+                                PrayerSyncHelper.syncFromRelayOrDirect(this);
+                                runOnUiThread(this::renderPreview);
+                            }).start();
+                        })
+                        .setNegativeButton("إغلاق", null)
+                        .show();
             });
             addOption("🕌 الأذان التلقائي في وقته", Prefs.isAdhanSound(this) ? "شغال ✅" : "مقفول ❌", () -> {
                 Prefs.setAdhanSound(this, !Prefs.isAdhanSound(this));

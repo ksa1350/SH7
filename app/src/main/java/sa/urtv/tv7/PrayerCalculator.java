@@ -50,19 +50,19 @@ public class PrayerCalculator {
         int[] mins = Prefs.getCachedPrayerTimes(ctx, cacheKey(ctx));
         if (mins == null || mins[0] < 0) {
             SaudiCities.City city = SaudiCities.current(ctx);
-            mins = computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon, city.tz);
+            mins = computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city);
         }
         return mins;
     }
 
     public static int[] computeAstroFor(Calendar cal) {
         SaudiCities.City city = SaudiCities.get(0);
-        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon, city.tz);
+        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city);
     }
 
     public static int[] computeAstroFor(Context ctx, Calendar cal) {
         SaudiCities.City city = SaudiCities.current(ctx);
-        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon, city.tz);
+        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city);
     }
 
     public static String[] getFormattedSchedule(Context ctx) {
@@ -210,18 +210,20 @@ public class PrayerCalculator {
         return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
     }
 
-    private static int[] computeAstro(int year, int month, int day, double lat, double lon, double tz) {
-        double jd = julianDay(year, month, day) - lon / 360.0;
+    private static int[] computeAstro(int year, int month, int day, SaudiCities.City city) {
+        double jd = julianDay(year, month, day) - city.lon / 360.0;
         double[] sun = sunPosition(jd);
         double decl = sun[0];
         double eqt = sun[1];
 
-        double noon = 12.0 + tz - lon / 15.0 - eqt;
-        double fajr = noon - hourAngle(18.5, decl, lat) / 15.0;
+        double noon = 12.0 + city.tz - city.lon / 15.0 - eqt;
+        double fajr = noon - hourAngle(city.fajrAngle, decl, city.lat) / 15.0;
         double dhuhr = noon + (1.0 / 60.0);
-        double asr = noon + asrHourAngle(decl, lat) / 15.0;
-        double maghrib = noon + hourAngle(0.833, decl, lat) / 15.0;
-        double isha = maghrib + 1.5;
+        double asr = noon + asrHourAngle(decl, city.lat) / 15.0;
+        double maghrib = noon + hourAngle(0.833, decl, city.lat) / 15.0;
+        double isha = city.ishaMinAfterMaghrib > 0
+                ? (maghrib + city.ishaMinAfterMaghrib / 60.0)
+                : (noon + hourAngle(city.ishaAngle > 0 ? city.ishaAngle : 17.5, decl, city.lat) / 15.0);
 
         return new int[]{
                 toMinutes(fajr),

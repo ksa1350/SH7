@@ -50,8 +50,8 @@ public class PrayerSyncHelper {
         if (!syncedPrayers) {
             try {
                 String url = String.format(java.util.Locale.US,
-                        "https://api.aladhan.com/v1/timings?latitude=%.4f&longitude=%.4f&method=4",
-                        city.lat, city.lon);
+                        "https://api.aladhan.com/v1/timings?latitude=%.4f&longitude=%.4f&method=%d",
+                        city.lat, city.lon, city.aladhanMethod);
                 JSONObject obj = new JSONObject(httpGet(url));
                 JSONObject t = obj.getJSONObject("data").getJSONObject("timings");
                 int[] mins = new int[]{
