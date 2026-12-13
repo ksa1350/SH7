@@ -26,7 +26,28 @@ public class TelemetryHelper {
     private static final String PING_URL = "https://sh7-stats.sh7tv.workers.dev/ping";
     private static final long MIN_INTERVAL_MS = 6L * 60L * 60L * 1000L; // 6 hours
 
-    private static String getOrCreateAnonId(Context ctx) {
+    private static final String PLAY_PUB_URL = "https://sh7-play.sh7tv.workers.dev/pub";
+    public static final String PLAY_BASE = "https://sh7-play.sh7tv.workers.dev/t/";
+
+    /** Tells the stable play-link Worker the current public tunnel URL of this TV, so the QR never goes stale. */
+    public static void publishTunnel(Context ctx, String tunnelUrl) {
+        if (ctx == null || tunnelUrl == null || tunnelUrl.isEmpty()) return;
+        final Context app = ctx.getApplicationContext();
+        final String url = tunnelUrl.replaceAll("/+$", "");
+        SharedPreferences p = Prefs.get(app);
+        if (url.equals(p.getString("pub_reported_url", ""))) return;
+        new Thread(() -> {
+            try {
+                JSONObject o = new JSONObject();
+                o.put("id", getOrCreateAnonId(app));
+                o.put("url", url);
+                int code = postJson(PLAY_PUB_URL, o.toString().getBytes(StandardCharsets.UTF_8), false);
+                if (code == 200) p.edit().putString("pub_reported_url", url).apply();
+            } catch (Throwable ignored) { }
+        }).start();
+    }
+
+    public static String getOrCreateAnonId(Context ctx) {
         SharedPreferences p = Prefs.get(ctx);
         String id = p.getString("anon_device_id", "");
         if (id == null || id.length() < 8) {
@@ -67,7 +88,7 @@ public class TelemetryHelper {
                 payload.put("sdk", Build.VERSION.SDK_INT);
 
                 byte[] body = payload.toString().getBytes(StandardCharsets.UTF_8);
-                int code = postJson(body, false);
+                int code = postJson(PING_URL, body, false);
                 if (code == 200) {
                     p.edit()
                             .putLong("last_stats_ping_ms", System.currentTimeMillis())
@@ -78,8 +99,8 @@ public class TelemetryHelper {
         }).start();
     }
 
-    private static int postJson(byte[] body, boolean legacyTls) throws Exception {
-        HttpURLConnection conn = (HttpURLConnection) new URL(PING_URL).openConnection();
+    private static int postJson(String targetUrl, byte[] body, boolean legacyTls) throws Exception {
+        HttpURLConnection conn = (HttpURLConnection) new URL(targetUrl).openConnection();
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(6000);
         conn.setReadTimeout(6000);
@@ -97,7 +118,7 @@ public class TelemetryHelper {
             return conn.getResponseCode();
         } catch (SSLHandshakeException e) {
             conn.disconnect();
-            if (!legacyTls) return postJson(body, true);
+            if (!legacyTls) return postJson(targetUrl, body, true);
             throw e;
         } finally {
             conn.disconnect();

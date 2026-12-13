@@ -277,7 +277,35 @@ public class PcmAudioEngine {
             conn.setRequestProperty("User-Agent", "Mozilla/5.0");
             conn.setRequestProperty("Icy-MetaData", "0");
             activeConn = conn;
-            int code = conn.getResponseCode();
+            int code;
+            try {
+                code = conn.getResponseCode();
+            } catch (javax.net.ssl.SSLHandshakeException sslEx) {
+                conn.disconnect();
+                HttpURLConnection retry = (HttpURLConnection) new URL(current).openConnection();
+                retry.setInstanceFollowRedirects(false);
+                retry.setConnectTimeout(8000);
+                retry.setReadTimeout(22000);
+                retry.setRequestProperty("User-Agent", "Mozilla/5.0");
+                retry.setRequestProperty("Icy-MetaData", "0");
+                if (retry instanceof javax.net.ssl.HttpsURLConnection) {
+                    try {
+                        javax.net.ssl.TrustManager[] tm = new javax.net.ssl.TrustManager[]{
+                                new javax.net.ssl.X509TrustManager() {
+                                    @Override public void checkClientTrusted(java.security.cert.X509Certificate[] c, String a) { }
+                                    @Override public void checkServerTrusted(java.security.cert.X509Certificate[] c, String a) { }
+                                    @Override public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[0]; }
+                                }
+                        };
+                        javax.net.ssl.SSLContext sc = javax.net.ssl.SSLContext.getInstance("TLS");
+                        sc.init(null, tm, new java.security.SecureRandom());
+                        ((javax.net.ssl.HttpsURLConnection) retry).setSSLSocketFactory(sc.getSocketFactory());
+                    } catch (Throwable ignored) { }
+                }
+                conn = retry;
+                activeConn = conn;
+                code = conn.getResponseCode();
+            }
             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                 String loc = conn.getHeaderField("Location");
                 conn.disconnect();

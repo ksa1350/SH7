@@ -855,7 +855,7 @@ public class GamesActivity extends AppCompatActivity {
     }
 
     private void updateQrImage() {
-        String playUrl = Prefs.effectiveBaseUrl(this) + "/play";
+        String playUrl = Prefs.qrBaseUrl(this) + "/play";
         if (!playUrl.equals(lastPlayUrl)) {
             lastPlayUrl = playUrl;
             Bitmap big = QrHelper.toBitmap(playUrl, 290);

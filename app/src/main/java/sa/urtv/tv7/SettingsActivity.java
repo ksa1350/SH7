@@ -47,12 +47,12 @@ public class SettingsActivity extends AppCompatActivity {
     private static final int TAB_SYSTEM = 5;
 
     private static final String[] TABS = {
-            "🎨  المظهر والخلفيات",
-            "🕰️  الساعة والبطاقات",
-            "🕌  الأذان والصلاة",
-            "🎮  إعدادات الألعاب",
-            "📱  الجوال والسيرفر",
-            "⚡  النظام والأداء"
+            "🎨 المظهر",
+            "🕰️ الساعة",
+            "🕌 الصلاة",
+            "🎮 الألعاب",
+            "📱 الجوال",
+            "⚡ النظام"
     };
 
     private LinearLayout rootBg;
@@ -111,60 +111,53 @@ public class SettingsActivity extends AppCompatActivity {
 
         rootBg = new LinearLayout(this);
         rootBg.setOrientation(LinearLayout.VERTICAL);
-        rootBg.setPadding(28, 18, 28, 18);
+        rootBg.setPadding(36, 22, 36, 20);
         refreshBackground();
 
-        // Header Bar
+        // Modern Top Bar: Brand | Horizontal Pill Tabs | Back Pill
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(8, 0, 8, 12);
+        header.setPadding(4, 0, 4, 16);
 
         LinearLayout hTitles = new LinearLayout(this);
         hTitles.setOrientation(LinearLayout.VERTICAL);
 
         TextView hTitle = new TextView(this);
-        hTitle.setText("⚙️  مركز التحكم وإعدادات تلفزيونك");
-        hTitle.setTextColor(0xFFFBBF24);
+        hTitle.setText("SH7  •  الإعدادات");
+        hTitle.setTextColor(0xFFF8FAFC);
         hTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        hTitle.setTextSize(24);
+        hTitle.setTextSize(23);
         hTitles.addView(hTitle);
 
         tvHeaderSub = new TextView(this);
-        tvHeaderSub.setTextColor(0xFFCBD5E1);
-        tvHeaderSub.setTextSize(13);
+        tvHeaderSub.setTextColor(0xFF94A3B8);
+        tvHeaderSub.setTextSize(12);
         hTitles.addView(tvHeaderSub);
-        header.addView(hTitles, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        header.addView(hTitles, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        Button btnClose = makeActionPill("↩️  حفظ والعودة للرئيسية", 0xFF1E293B, this::finish);
-        header.addView(btnClose);
-        rootBg.addView(header);
-
-        // 3-Pane Body: Navigation Rail | Options Scroll List | Live Preview Panel
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-
-        // 1) Navigation Rail
+        // Sleek Horizontal Navigation Pill Strip
         navColumn = new LinearLayout(this);
-        navColumn.setOrientation(LinearLayout.VERTICAL);
+        navColumn.setOrientation(LinearLayout.HORIZONTAL);
+        navColumn.setGravity(Gravity.CENTER);
         GradientDrawable nbg = new GradientDrawable();
-        nbg.setColor(0xBB070E1B);
-        nbg.setStroke(1, 0x33FFFFFF);
-        nbg.setCornerRadius(22f);
+        nbg.setColor(0xAA0A0E17);
+        nbg.setStroke(1, 0x26FFFFFF);
+        nbg.setCornerRadius(28f);
         navColumn.setBackground(nbg);
-        navColumn.setPadding(10, 12, 10, 12);
+        navColumn.setPadding(8, 6, 8, 6);
 
         for (int i = 0; i < TABS.length; i++) {
             final int tabIdx = i;
             Button nb = new Button(this);
             nb.setText(TABS[i]);
-            nb.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            nb.setTextSize(15);
+            nb.setGravity(Gravity.CENTER);
+            nb.setTextSize(14);
             nb.setTypeface(Typeface.DEFAULT_BOLD);
             nb.setFocusable(true);
-            nb.setPadding(16, 13, 16, 13);
+            nb.setPadding(18, 10, 18, 10);
+            nb.setMinHeight(0);
+            nb.setMinimumHeight(0);
             nb.setOnClickListener(v -> selectTab(tabIdx, true));
             nb.setOnFocusChangeListener((v, hasFocus) -> {
                 if (hasFocus && currentTab != tabIdx) {
@@ -172,35 +165,48 @@ public class SettingsActivity extends AppCompatActivity {
                 }
             });
             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            nlp.bottomMargin = 8;
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            nlp.setMarginStart(4);
+            nlp.setMarginEnd(4);
             navColumn.addView(nb, nlp);
             navButtons.add(nb);
         }
-        body.addView(navColumn, new LinearLayout.LayoutParams(235, LinearLayout.LayoutParams.MATCH_PARENT));
+        LinearLayout.LayoutParams navWrapLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        navWrapLp.setMarginStart(18);
+        navWrapLp.setMarginEnd(18);
+        header.addView(navColumn, navWrapLp);
 
-        // 2) Options List
+        Button btnClose = makeActionPill("↩️  الرئيسية", 0xFF141B29, this::finish);
+        header.addView(btnClose);
+        rootBg.addView(header);
+
+        // Spacious 2-Pane Body: Wide Options Cards (62%) | Sleek Live Preview Panel (38%)
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+
+        // 1) Wide Options Scroll List
         ScrollView optScroll = new ScrollView(this);
         optScroll.setVerticalScrollBarEnabled(false);
         optionsColumn = new LinearLayout(this);
         optionsColumn.setOrientation(LinearLayout.VERTICAL);
-        optionsColumn.setPadding(12, 2, 12, 12);
+        optionsColumn.setPadding(4, 2, 4, 16);
         optScroll.addView(optionsColumn);
-        LinearLayout.LayoutParams oslp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.15f);
-        oslp.setMarginStart(14);
-        oslp.setMarginEnd(14);
+        LinearLayout.LayoutParams oslp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.48f);
+        oslp.setMarginEnd(18);
         body.addView(optScroll, oslp);
 
-        // 3) Live Preview Panel
+        // 2) Sleek Frosted Live Preview Panel
         previewPanel = new LinearLayout(this);
         previewPanel.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable pbg = new GradientDrawable();
-        pbg.setColor(0xCC091322);
-        pbg.setStroke(2, 0x44FBBF24);
-        pbg.setCornerRadius(22f);
+        pbg.setColor(0xC00A0E17);
+        pbg.setStroke(1, 0x33FFFFFF);
+        pbg.setCornerRadius(26f);
         previewPanel.setBackground(pbg);
-        previewPanel.setPadding(16, 14, 16, 14);
-        body.addView(previewPanel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.0f));
+        previewPanel.setPadding(20, 18, 20, 18);
+        body.addView(previewPanel, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 0.92f));
 
         rootBg.addView(body, blp);
         setContentView(rootBg);
@@ -309,6 +315,16 @@ public class SettingsActivity extends AppCompatActivity {
                 Prefs.setWallDimmer(this, (Prefs.getWallDimmer(this) + 1) % UiTheme.DIMMER_NAMES.length);
                 onSettingChanged();
             });
+            int idleMin = Prefs.getIdleScreensaverMin(this);
+            addOption("⏳ شاشة السكون التلقائي (الأذكار)", idleMin == 0 ? "مقفولة ❌" : ("بعد " + idleMin + " دقائق"), () -> {
+                int[] opts = {0, 5, 10, 15, 30};
+                int nxt = opts[0];
+                for (int i = 0; i < opts.length; i++) {
+                    if (opts[i] == idleMin) { nxt = opts[(i + 1) % opts.length]; break; }
+                }
+                Prefs.setIdleScreensaverMin(this, nxt);
+                onSettingChanged();
+            });
             addOption("▶️ معاينة حركة وتبديل الخلفية", "معاينة الحركة الآن", this::animateMiniWallpaper);
 
         } else if (currentTab == TAB_CLOCK_LAYOUT) {
@@ -357,7 +373,7 @@ public class SettingsActivity extends AppCompatActivity {
         } else if (currentTab == TAB_ADHAN) {
             addSectionLabel("🕌 المدينة ومواقيت السعودية والأذان");
             SaudiCities.City curCity = SaudiCities.current(this);
-            addOption("📍 المدينة (مواقيت السعودية)", curCity.nameAr + " (" + (Prefs.getCityIndex(this) + 1) + "/" + SaudiCities.CITIES.length + ")", () -> {
+            addOption("📍 المدينة والدولة (" + SaudiCities.CITIES.length + " مدينة عربية)", curCity.nameAr + " (" + (Prefs.getCityIndex(this) + 1) + "/" + SaudiCities.CITIES.length + ")", () -> {
                 int nextIdx = (Prefs.getCityIndex(this) + 1) % SaudiCities.CITIES.length;
                 Prefs.setCityIndex(this, nextIdx);
                 AdhanScheduler.scheduleAll(this);
@@ -383,6 +399,9 @@ public class SettingsActivity extends AppCompatActivity {
                     Toast.makeText(this, "⏹ تم إيقاف الصوت", Toast.LENGTH_SHORT).show();
                 } else {
                     AdhanPlayer.playAdhan(this);
+                    Intent oi = new Intent(this, AdhanOverlayActivity.class);
+                    oi.putExtra(AdhanOverlayActivity.EXTRA_PRAYER, "المعاينة");
+                    startActivity(oi);
                     Toast.makeText(this, "🕌 تجربة: " + UiTheme.VOICE_NAMES[Prefs.getAdhanVoice(this) % UiTheme.VOICE_NAMES.length], Toast.LENGTH_SHORT).show();
                 }
                 renderOptions(false);
@@ -551,20 +570,25 @@ public class SettingsActivity extends AppCompatActivity {
                 if (ok) onSettingChanged();
             });
             boolean isDefHome = isSh7DefaultHome() || isHomeKeyServiceEnabled();
-            addOption("🏠 تعيين SH7 كواجهة رئيسية (معالج التفعيل)",
-                    isDefHome ? "✅ SH7 هي الواجهة الرئيسية حالياً" : "اضغط لفتح معالج التفعيل السهل خطوة بخطوة", () -> {
-                showLauncherSetupWizard();
+            addOption("🏠 تعيين SH7 كواجهة رئيسية",
+                    isDefHome ? "✅ SH7 هي الواجهة الرئيسية حالياً" : "تعيين SH7 كشاشة التلفزيون الرئيسية", () -> {
+                activateDefaultLauncherDirect();
             });
             boolean homeKeyOn = isHomeKeyServiceEnabled();
             addOption("🎮 تفعيل زر الهوم لنظام SH7",
-                    homeKeyOn ? "✅ مفعّل حالياً" : "غير مفعّل — اضغط لتفعيله بدون كمبيوتر", () -> {
-                Toast.makeText(this, "اختر «SH7: التحكم وزر الرئيسية» ثم فعّله", Toast.LENGTH_LONG).show();
-                try {
-                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                } catch (Exception e) {
-                    startActivity(new Intent(Settings.ACTION_SETTINGS));
-                }
+                    homeKeyOn ? "✅ مفعّل حالياً" : "تفعيل مباشر لزر الهوم", () -> {
+                activateHomeKeyDirect();
             });
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                addOption("🔓 السماح بالإعدادات المحظورة (أندرويد 13/14)", "افتح معلومات SH7 إذا رفض التلفزيون تفعيل زر الهوم", () -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:" + getPackageName())));
+                    } catch (Exception e) {
+                        startActivity(new Intent(Settings.ACTION_SETTINGS));
+                    }
+                });
+            }
             addOption("↩️ استرجاع الواجهة القديمة للتلفزيون", "إعادة تفعيل واجهة المصنع الأصلية بأمان", () -> {
                 Toast.makeText(this, "⏳ جاري استرجاع الواجهة القديمة...", Toast.LENGTH_SHORT).show();
                 new Thread(() -> {
@@ -598,13 +622,6 @@ public class SettingsActivity extends AppCompatActivity {
                 Intent tvSet = pm.getLaunchIntentForPackage("com.cultraview.hictvsetting");
                 if (tvSet != null) startActivity(tvSet);
                 else startActivity(new Intent(Settings.ACTION_SETTINGS));
-            });
-            addOption("♿ خدمة زر الهوم السريع", HomeKeyAccessibilityService.isConnected() ? "مفعّلة وتعمل ✅" : "معطّلة — اضغط للتفعيل", () -> {
-                try {
-                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                } catch (Exception e) {
-                    startActivity(new Intent(Settings.ACTION_SETTINGS));
-                }
             });
             addOption("🔄 تحديث مواقيت الصلاة والطقس الآن", "مزامنة مباشرة مع السيرفر", () -> {
                 new Thread(() -> {
@@ -653,44 +670,47 @@ public class SettingsActivity extends AppCompatActivity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setFocusable(true);
-        row.setPadding(18, 13, 18, 13);
+        row.setPadding(22, 16, 22, 16);
 
         StateListDrawable sld = new StateListDrawable();
         GradientDrawable focused = new GradientDrawable();
-        focused.setColor((p.bgFill & 0x00FFFFFF) | 0xEE000000);
+        focused.setColor(0xF0151C2B);
         focused.setStroke(3, 0xFFFBBF24);
-        focused.setCornerRadius(16f);
+        focused.setCornerRadius(20f);
 
         GradientDrawable normal = new GradientDrawable();
-        normal.setColor(0x77111C2E);
-        normal.setStroke(1, 0x2FFFFFFF);
-        normal.setCornerRadius(16f);
+        normal.setColor(0xAA0C111C);
+        normal.setStroke(1, 0x1FFFFFFF);
+        normal.setCornerRadius(20f);
 
         sld.addState(new int[]{android.R.attr.state_focused}, focused);
         sld.addState(new int[]{}, normal);
         row.setBackground(sld);
+        row.setOnFocusChangeListener((v, hasFocus) -> {
+            v.animate().scaleX(hasFocus ? 1.015f : 1f).scaleY(hasFocus ? 1.015f : 1f).setDuration(140).start();
+        });
 
         TextView tvTitle = new TextView(this);
         tvTitle.setText(title);
         tvTitle.setTextColor(0xFFF8FAFC);
-        tvTitle.setTextSize(15);
+        tvTitle.setTextSize(15.5f);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
         row.addView(tvTitle, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView tvVal = new TextView(this);
         tvVal.setText(val);
-        tvVal.setTextColor(p.accent);
-        tvVal.setTextSize(14);
+        tvVal.setTextColor(0xFFFDE68A);
+        tvVal.setTextSize(14f);
         tvVal.setTypeface(Typeface.DEFAULT_BOLD);
-        tvVal.setMaxWidth(275);
+        tvVal.setMaxWidth(420);
         tvVal.setSingleLine(true);
         tvVal.setEllipsize(TextUtils.TruncateAt.END);
         GradientDrawable vbg = new GradientDrawable();
-        vbg.setColor(0x5506101F);
-        vbg.setStroke(1, p.stroke);
-        vbg.setCornerRadius(12f);
+        vbg.setColor(0x66050810);
+        vbg.setStroke(1, 0x33FBBF24);
+        vbg.setCornerRadius(16f);
         tvVal.setBackground(vbg);
-        tvVal.setPadding(12, 6, 12, 6);
+        tvVal.setPadding(16, 7, 16, 7);
         row.addView(tvVal);
 
         row.setOnClickListener(v -> {
@@ -700,7 +720,7 @@ public class SettingsActivity extends AppCompatActivity {
 
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        rlp.bottomMargin = 8;
+        rlp.bottomMargin = 10;
         optionsColumn.addView(row, rlp);
         optionRows.add(row);
     }
@@ -976,7 +996,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void buildMobileQrPreview(UiTheme.Palette p) {
-        String base = Prefs.effectiveBaseUrl(this);
+        String base = Prefs.qrBaseUrl(this);
         String lan = Prefs.detectLocalBaseUrl();
         String targetUrl = base;
         String targetTitle = "⚙️ لوحة التحكم الشاملة";
@@ -1097,62 +1117,73 @@ public class SettingsActivity extends AppCompatActivity {
         return b;
     }
 
-    private void showLauncherSetupWizard() {
-        String[] choices = {
-                "⚡ 1. تفعيل تلقائي (اختيار الواجهة الافتراضية)",
-                "🔓 2. لأندرويد 13 و 14: فتح «السماح بالإعدادات المحظورة»",
-                "🎮 3. لأجهزة شاومي و Google TV: فتح «إمكانية الوصول» لتفعيل زر الهوم"
-        };
-        new android.app.AlertDialog.Builder(this)
-                .setTitle("🏠 معالج تعيين SH7 كواجهة رئيسية")
-                .setItems(choices, (dlg, which) -> {
-                    if (which == 0) {
-                        if (isSh7DefaultHome()) {
-                            Toast.makeText(this, "✅ SH7 هي الواجهة الرئيسية بالفعل!", Toast.LENGTH_LONG).show();
-                            return;
-                        }
-                        if (android.os.Build.VERSION.SDK_INT >= 29) {
-                            try {
-                                android.app.role.RoleManager rm = (android.app.role.RoleManager) getSystemService(ROLE_SERVICE);
-                                if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
-                                        && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
-                                    Intent ri = rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME);
-                                    if (ri.resolveActivity(getPackageManager()) != null) {
-                                        startActivityForResult(ri, 901);
-                                        return;
-                                    }
-                                }
-                            } catch (Throwable ignored) { }
-                        }
-                        try {
-                            Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "cmd package set-home-activity sa.urtv.tv7/.HomeActivity"});
-                            if (p.waitFor() == 0) {
-                                Toast.makeText(this, "✅ تم تعيين SH7 كواجهة رئيسية بنجاح!", Toast.LENGTH_LONG).show();
-                                renderOptions(false);
-                                return;
-                            }
-                        } catch (Throwable ignored) { }
-                        Toast.makeText(this, "هذا التلفزيون يقيّد اختيار الواجهة — اختر الخطوة 2 ثم 3 لتفعيلها فوراً!", Toast.LENGTH_LONG).show();
-                    } else if (which == 1) {
-                        Toast.makeText(this, "انزل للأسفل واضغط «السماح بالإعدادات المحظورة» ثم ارجع للخطوة 3", Toast.LENGTH_LONG).show();
-                        try {
-                            Intent appInfo = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    android.net.Uri.parse("package:" + getPackageName()));
-                            startActivity(appInfo);
-                        } catch (Exception e) {
-                            startActivity(new Intent(Settings.ACTION_SETTINGS));
-                        }
-                    } else if (which == 2) {
-                        Toast.makeText(this, "اختر «SH7: التحكم وزر الرئيسية» وقم بتفعيله ✅", Toast.LENGTH_LONG).show();
-                        try {
-                            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                        } catch (Exception e) {
-                            startActivity(new Intent(Settings.ACTION_SETTINGS));
-                        }
+    private void activateDefaultLauncherDirect() {
+        if (isSh7DefaultHome()) {
+            Toast.makeText(this, "✅ SH7 هي الواجهة الرئيسية بالفعل!", Toast.LENGTH_SHORT).show();
+            renderOptions(false);
+            return;
+        }
+        // 1. Try instant silent root assignment first
+        try {
+            Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "cmd package set-home-activity sa.urtv.tv7/.HomeActivity"});
+            if (p.waitFor() == 0) {
+                Toast.makeText(this, "✅ تم تعيين SH7 كواجهة رئيسية بنجاح!", Toast.LENGTH_LONG).show();
+                renderOptions(false);
+                return;
+            }
+        } catch (Throwable ignored) { }
+        // 2. Try official Android 10+ RoleManager system picker
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            try {
+                android.app.role.RoleManager rm = (android.app.role.RoleManager) getSystemService(ROLE_SERVICE);
+                if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME)
+                        && !rm.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) {
+                    Intent ri = rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_HOME);
+                    if (ri.resolveActivity(getPackageManager()) != null) {
+                        startActivityForResult(ri, 901);
+                        return;
                     }
-                })
-                .setNegativeButton("إغلاق", null)
-                .show();
+                }
+            } catch (Throwable ignored) { }
+        }
+        // 3. Try system Home Settings if supported and >1 launcher
+        try {
+            Intent hs = new Intent(Settings.ACTION_HOME_SETTINGS);
+            Intent hq = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+            List<android.content.pm.ResolveInfo> homes = getPackageManager().queryIntentActivities(hq, 0);
+            if (homes != null && homes.size() > 1 && hs.resolveActivity(getPackageManager()) != null) {
+                startActivity(hs);
+                return;
+            }
+        } catch (Throwable ignored) { }
+        // 4. Fallback on restricted Google TV / Xiaomi: activate Home Key service directly
+        activateHomeKeyDirect();
+    }
+
+    private void activateHomeKeyDirect() {
+        if (isHomeKeyServiceEnabled()) {
+            Toast.makeText(this, "✅ زر الهوم مفعّل ويعمل بالفعل!", Toast.LENGTH_SHORT).show();
+            renderOptions(false);
+            return;
+        }
+        // 1. Try instant silent root enable (zero extra screens!)
+        try {
+            Process p = Runtime.getRuntime().exec(new String[]{
+                    "su", "-c",
+                    "settings put secure enabled_accessibility_services sa.urtv.tv7/sa.urtv.tv7.HomeKeyAccessibilityService; settings put secure accessibility_enabled 1"
+            });
+            if (p.waitFor() == 0) {
+                Toast.makeText(this, "✅ تم تفعيل زر الهوم لنظام SH7 تلقائياً!", Toast.LENGTH_LONG).show();
+                renderOptions(false);
+                return;
+            }
+        } catch (Throwable ignored) { }
+        // 2. Non-root TV: jump straight into Accessibility Settings
+        try {
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+        } catch (Exception e) {
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        }
     }
 
     private boolean restoreOldLaunchersViaRoot() {

@@ -73,6 +73,9 @@ public class Prefs {
     public static int getWallIntervalSec(Context c) { return get(c).getInt("wall_interval", 20); }
     public static void setWallIntervalSec(Context c, int v) { putInt(c, "wall_interval", v); }
 
+    public static int getIdleScreensaverMin(Context c) { return get(c).getInt("idle_saver_min", 10); }
+    public static void setIdleScreensaverMin(Context c, int v) { putInt(c, "idle_saver_min", v); }
+
     public static int getWallDimmer(Context c) { return get(c).getInt("wall_dimmer", 1); } // 0 light, 1 balanced, 2 dark
     public static void setWallDimmer(Context c, int v) { putInt(c, "wall_dimmer", v); }
 
@@ -168,13 +171,18 @@ public class Prefs {
             while (ifaces != null && ifaces.hasMoreElements()) {
                 java.net.NetworkInterface nif = ifaces.nextElement();
                 if (!nif.isUp() || nif.isLoopback()) continue;
+                String nName = nif.getName() == null ? "" : nif.getName().toLowerCase(java.util.Locale.US);
+                if (nName.contains("tun") || nName.contains("vpn") || nName.contains("docker") || nName.contains("dummy") || nName.contains("rmnet")) continue;
                 java.util.Enumeration<java.net.InetAddress> addrs = nif.getInetAddresses();
                 while (addrs.hasMoreElements()) {
                     java.net.InetAddress addr = addrs.nextElement();
                     if (addr instanceof java.net.Inet4Address && !addr.isLoopbackAddress()) {
                         String ip = addr.getHostAddress();
-                        if (ip != null && ip.startsWith("192.168.")) return ip;
-                        if (ip != null && fallback.isEmpty()) fallback = ip;
+                        if (ip == null || ip.startsWith("169.254.")) continue;
+                        if (ip.startsWith("192.168.")) return ip;
+                        if (ip.startsWith("10.") || ip.startsWith("172.")) {
+                            if (fallback.isEmpty()) fallback = ip;
+                        }
                     }
                 }
             }
@@ -201,6 +209,22 @@ public class Prefs {
         String pub = getPublicBaseUrl(c);
         if (!pub.isEmpty()) return pub.replaceAll("/+$", "");
         return detectLocalBaseUrl();
+    }
+
+    /**
+     * Base URL to encode in QR codes. When this TV has a public tunnel AND it has been registered with the
+     * stable play-link Worker, returns the permanent link (survives tunnel/server restarts); otherwise the
+     * normal effective URL.
+     */
+    public static String qrBaseUrl(Context c) {
+        if (getCustomServerUrl(c).isEmpty() && !getPublicBaseUrl(c).isEmpty()) {
+            String reported = get(c).getString("pub_reported_url", "");
+            String cur = getPublicBaseUrl(c).replaceAll("/+$", "");
+            if (cur.equals(reported)) {
+                return TelemetryHelper.PLAY_BASE + TelemetryHelper.getOrCreateAnonId(c);
+            }
+        }
+        return effectiveBaseUrl(c);
     }
 
     public static void cachePrayerTimes(Context c, String dateKey, int[] mins) {

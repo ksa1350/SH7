@@ -327,7 +327,8 @@ public class AdhkarRelaxActivity extends AppCompatActivity {
         SimpleDateFormat df = new SimpleDateFormat("EEEE، d MMMM", new Locale("ar"));
         tvClock.setText(tf.format(now));
         PrayerCalculator.PrayerInfo info = PrayerCalculator.calculateToday(this);
-        tvMeta.setText(df.format(now) + "  •  " + info.nextLine);
+        String hijri = HijriDate.todayArabic();
+        tvMeta.setText(df.format(now) + (hijri.isEmpty() ? "" : "  •  " + hijri) + "  •  " + info.nextLine);
     }
 
     private void syncAudioBadge() {
@@ -344,12 +345,33 @@ public class AdhkarRelaxActivity extends AppCompatActivity {
         if (PcmAudioEngine.isPlaying()) {
             PcmAudioEngine.stop();
             Toast.makeText(this, "تم إيقاف الصوت", Toast.LENGTH_SHORT).show();
+            syncAudioBadge();
         } else {
-            PcmAudioEngine.setActiveMeta(4, "إذاعة القرآن الكريم — السعودية");
-            PcmAudioEngine.playUrlMp3(this, "https://stream.radiojar.com/8s5u5tpdtwzuv", true, null);
-            Toast.makeText(this, "🔊 جاري تشغيل إذاعة القرآن الكريم...", Toast.LENGTH_SHORT).show();
+            tvAudioBadge.setText("⏳ جاري تشغيل إذاعة القرآن...");
+            tvAudioBadge.setTextColor(0xFFFBBF24);
+            PcmAudioEngine.setActiveMeta(5, "إذاعة القرآن الكريم — السعودية");
+            PcmAudioEngine.playUrlMp3(this, "https://stream.radiojar.com/0tpy1h0kxtzuv", true, new PcmAudioEngine.Callback() {
+                @Override public void onStarted() {
+                    runOnUiThread(() -> syncAudioBadge());
+                }
+                @Override public void onCompleted() {
+                    runOnUiThread(() -> syncAudioBadge());
+                }
+                @Override public void onError(String msg) {
+                    // Automatic fallback to Makkah stream
+                    PcmAudioEngine.playUrlMp3(AdhkarRelaxActivity.this, "https://stream.radiojar.com/4wqre23fytzuv", true, new PcmAudioEngine.Callback() {
+                        @Override public void onStarted() { runOnUiThread(() -> syncAudioBadge()); }
+                        @Override public void onCompleted() { runOnUiThread(() -> syncAudioBadge()); }
+                        @Override public void onError(String m2) {
+                            runOnUiThread(() -> {
+                                syncAudioBadge();
+                                Toast.makeText(AdhkarRelaxActivity.this, "تعذر تشغيل الإذاعة — تأكد من الإنترنت", Toast.LENGTH_SHORT).show();
+                            });
+                        }
+                    });
+                }
+            });
         }
-        syncAudioBadge();
     }
 
     private void cycleWallpaper() {

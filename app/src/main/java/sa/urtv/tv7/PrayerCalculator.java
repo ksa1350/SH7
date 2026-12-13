@@ -50,19 +50,19 @@ public class PrayerCalculator {
         int[] mins = Prefs.getCachedPrayerTimes(ctx, cacheKey(ctx));
         if (mins == null || mins[0] < 0) {
             SaudiCities.City city = SaudiCities.current(ctx);
-            mins = computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon);
+            mins = computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon, city.tz);
         }
         return mins;
     }
 
     public static int[] computeAstroFor(Calendar cal) {
         SaudiCities.City city = SaudiCities.get(0);
-        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon);
+        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon, city.tz);
     }
 
     public static int[] computeAstroFor(Context ctx, Calendar cal) {
         SaudiCities.City city = SaudiCities.current(ctx);
-        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon);
+        return computeAstro(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH), city.lat, city.lon, city.tz);
     }
 
     public static String[] getFormattedSchedule(Context ctx) {
@@ -91,9 +91,14 @@ public class PrayerCalculator {
             String prayerName = alertTag.substring(6);
             if (Prefs.isAdhanSound(app)) {
                 AdhanPlayer.playAdhan(app);
-                showToast(app, Prefs.isRamadanMode(app) && "المغرب".equals(prayerName)
-                        ? "🌙 حان وقت أذان المغرب والإفطار — تقبل الله صيامكم"
-                        : "🕌 حان الآن أذان " + prayerName);
+                boolean isIftar = Prefs.isRamadanMode(app) && "المغرب".equals(prayerName);
+                try {
+                    android.content.Intent oi = new android.content.Intent(app, AdhanOverlayActivity.class);
+                    oi.putExtra(AdhanOverlayActivity.EXTRA_PRAYER, prayerName);
+                    oi.putExtra(AdhanOverlayActivity.EXTRA_RAMADAN_IFTAR, isIftar);
+                    oi.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                    app.startActivity(oi);
+                } catch (Throwable ignored) { }
             }
         } else if (alertTag.startsWith("IQAMA:")) {
             String prayerName = alertTag.substring(6);
@@ -205,13 +210,13 @@ public class PrayerCalculator {
         return Integer.parseInt(p[0]) * 60 + Integer.parseInt(p[1]);
     }
 
-    private static int[] computeAstro(int year, int month, int day, double lat, double lon) {
+    private static int[] computeAstro(int year, int month, int day, double lat, double lon, double tz) {
         double jd = julianDay(year, month, day) - lon / 360.0;
         double[] sun = sunPosition(jd);
         double decl = sun[0];
         double eqt = sun[1];
 
-        double noon = 12.0 + TZ - lon / 15.0 - eqt;
+        double noon = 12.0 + tz - lon / 15.0 - eqt;
         double fajr = noon - hourAngle(18.5, decl, lat) / 15.0;
         double dhuhr = noon + (1.0 / 60.0);
         double asr = noon + asrHourAngle(decl, lat) / 15.0;

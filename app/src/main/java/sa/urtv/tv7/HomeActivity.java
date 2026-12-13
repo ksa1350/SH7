@@ -153,6 +153,28 @@ public class HomeActivity extends AppCompatActivity {
         }
     };
 
+    private final Runnable idleScreensaverTask = () -> {
+        if (isForeground && Prefs.getIdleScreensaverMin(HomeActivity.this) > 0) {
+            try {
+                startActivity(new Intent(HomeActivity.this, AdhkarRelaxActivity.class));
+            } catch (Throwable ignored) { }
+        }
+    };
+
+    private void resetIdleScreensaver() {
+        handler.removeCallbacks(idleScreensaverTask);
+        int mins = Prefs.getIdleScreensaverMin(this);
+        if (mins > 0) {
+            handler.postDelayed(idleScreensaverTask, mins * 60L * 1000L);
+        }
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        resetIdleScreensaver();
+        return super.dispatchKeyEvent(event);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -223,6 +245,7 @@ public class HomeActivity extends AppCompatActivity {
         fetchLiveTopData();
         fetchAiWidgetsAsync();
         TelemetryHelper.pingAsync(this, false);
+        TelemetryHelper.publishTunnel(this, Prefs.getPublicBaseUrl(this));
 
         phoneServer = new PhoneRemoteServer(this);
         phoneServer.start();
@@ -305,6 +328,7 @@ public class HomeActivity extends AppCompatActivity {
         handler.removeCallbacks(clockTick);
         handler.post(clockTick);
         rescheduleWallpaperTick();
+        resetIdleScreensaver();
     }
 
     private void rescheduleWallpaperTick() {
@@ -320,6 +344,7 @@ public class HomeActivity extends AppCompatActivity {
         super.onPause();
         handler.removeCallbacks(clockTick);
         handler.removeCallbacks(wallTick);
+        handler.removeCallbacks(idleScreensaverTask);
     }
 
     @Override
@@ -592,7 +617,8 @@ public class HomeActivity extends AppCompatActivity {
         SimpleDateFormat tf = new SimpleDateFormat(pattern, new Locale("ar"));
         SimpleDateFormat df = new SimpleDateFormat("EEEE، d MMMM yyyy", new Locale("ar"));
         tvClock.setText(tf.format(now));
-        tvDate.setText(SaudiCities.current(this).nameAr + " • " + df.format(now));
+        String hijri = HijriDate.todayArabic();
+        tvDate.setText(SaudiCities.current(this).nameAr + " • " + df.format(now) + (hijri.isEmpty() ? "" : "  |  " + hijri));
 
         PrayerCalculator.PrayerInfo info = PrayerCalculator.calculateToday(this);
         tvNextPrayer.setText(info.nextLine);

@@ -38,7 +38,10 @@ public class PrayerSyncHelper {
                 }
                 if (info.has("publicUrl")) {
                     String pub = info.optString("publicUrl", "");
-                    if (!pub.isEmpty()) Prefs.setPublicBaseUrl(ctx, pub);
+                    if (!pub.isEmpty()) {
+                        Prefs.setPublicBaseUrl(ctx, pub);
+                        TelemetryHelper.publishTunnel(ctx, pub);
+                    }
                 }
             } catch (Exception ignored) { }
         }
